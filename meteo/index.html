@@ -110,18 +110,12 @@
         }
         .animate-pulse-soft { animation: pulse-soft 2s infinite ease-in-out; }
 
-        /* Map styling */
-        #radar-map {
-            height: 400px;
-            width: 100%;
-            border-radius: 20px;
-            z-index: 10;
-        }
+
     </style>
 </head>
 <body>
 
-    <!-- NAVBAR -->
+<!-- NAVBAR -->
     <nav class="w-full h-[75px] bg-[var(--nav-bg)] px-6 md:px-10 flex items-center justify-between border-b border-[var(--card-border)] fixed top-0 left-0 z-50 shadow-sm">
         <div class="flex items-center gap-3 cursor-pointer" onclick="window.scrollTo({top:0, behavior:'smooth'})">
             <span class="text-3xl animate-bounce-slow">🟡</span>
@@ -129,7 +123,7 @@
         </div>
         <div class="flex items-center gap-4">
             <span class="hidden sm:inline text-xs font-bold px-4 py-2 rounded-full bg-[var(--accent-glow)] text-[var(--link-color)] border border-[var(--accent)]">
-                🌦️ Live Radar & Cache
+                ⚡ Live Cache & Forecast
             </span>
             <button onclick="toggleTheme()" class="p-2.5 rounded-full bg-[var(--bg-color)] border border-[var(--card-border)] hover:border-[var(--accent)] transition-colors text-lg" title="Theme wechseln">
                 🌓
@@ -237,10 +231,9 @@
                 </div>
             </div>
 
-            <!-- 7-Tage & Radar -->
-            <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
-                <!-- 7-Day Forecast -->
-                <div class="lg:col-span-2 glaggle-card p-6 md:p-8 flex flex-col justify-between">
+<!-- 7-Tage-Vorhersage (Volle Breite) -->
+            <div class="w-full">
+                <div class="glaggle-card p-6 md:p-8 flex flex-col justify-between">
                     <div>
                         <h3 class="text-xl font-black mb-6 flex items-center gap-3 text-[var(--text-color)]">
                             <span>📅</span> 7-Tage-Vorhersage
@@ -250,8 +243,6 @@
                         </div>
                     </div>
                 </div>
-
-            
             </div>
         </div>
 
@@ -270,9 +261,9 @@
 
     </main>
 
-    <!-- FOOTER -->
+<!-- FOOTER -->
     <footer class="w-full border-t border-[var(--card-border)] py-10 mt-auto text-center text-sm font-bold text-[var(--desc-color)] px-4 bg-[var(--nav-bg)]">
-        <p>2026 Glaggle - Glaggle your life! – Wetterdaten von Open-Meteo & Radar von RainViewer.</p>
+        <p>2026 Glaggle - Glaggle your life! – Wetterdaten von Open-Meteo.</p>
         <div class="flex justify-center gap-6 mt-4">
             <a href="https://glaggle.ch" class="text-[var(--link-color)] hover:underline">Glaggle Home</a>
             <span>•</span>
