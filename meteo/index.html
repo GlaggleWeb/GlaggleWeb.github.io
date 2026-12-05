@@ -251,27 +251,7 @@
                     </div>
                 </div>
 
-                <!-- RADAR MAP -->
-                <div class="lg:col-span-3 glaggle-card p-6 md:p-8 flex flex-col justify-between">
-                    <div>
-                        <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
-                            <h3 class="text-xl font-black flex items-center gap-3 text-[var(--text-color)]">
-                                <span>📡</span> Live Regenradar
-                            </h3>
-                            <div class="flex items-center gap-2">
-                                <button onclick="toggleRadarPlayback()" id="radar-play-btn" class="px-4 py-1.5 bg-[var(--accent)] text-white text-sm font-black rounded-xl hover:opacity-90 shadow-md">
-                                    ⏸️ Pause
-                                </button>
-                                <span id="radar-time-label" class="text-sm text-[var(--desc-color)] bg-[var(--bg-color)] border border-[var(--card-border)] px-3 py-1.5 rounded-xl font-mono font-bold">
-                                    --:-- Uhr
-                                </span>
-                            </div>
-                        </div>
-                        <div class="relative overflow-hidden rounded-2xl border-2 border-[var(--card-border)] shadow-inner">
-                            <div id="radar-map"></div>
-                        </div>
-                    </div>
-                </div>
+            
             </div>
         </div>
 
@@ -299,464 +279,360 @@
             <span class="opacity-70">Supabase Cache V2 Active</span>
         </div>
     </footer>
-
-    <!-- JS SCRIPT -->
     <script>
-        // --- 1. SUPABASE INIT & ERROR HANDLING ---
-        const SUPABASE_URL = "https://lbdlyomgopqrlyxmmqvz.supabase.co"; 
-        const SUPABASE_KEY = "sb_publishable_pHfUpRhM-DL6HsKJ97zVRw_wOGbON2P"; 
-        const CACHE_TABLE = 'glaggle_meteo_cache';
-        
-        let glaggleDb = null;
+
+// --- 1. SUPABASE INIT & ERROR HANDLING ---
+const SUPABASE_URL = "https://lbdlyomgopqrlyxmmqvz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_pHfUpRhM-DL6HsKJ97zVRw_wOGbON2P";
+const CACHE_TABLE = 'glaggle_meteo_cache';
+
+let glaggleDb = null;
+try {
+    if (window.supabase) {
+        glaggleDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        console.log("Supabase Client erfolgreich initialisiert.");
+    }
+} catch (e) {
+    console.warn("Supabase konnte nicht geladen werden. Nutze LocalStorage-Fallback.", e);
+}
+
+// 19 Große Städte
+const majorCities = [
+    { name: "Zürich", lat: 47.3769, lon: 8.5417, country: "CH" },
+    { name: "Berlin", lat: 52.5244, lon: 13.4105, country: "DE" },
+    { name: "Hamburg", lat: 53.5511, lon: 9.9937, country: "DE" },
+    { name: "München", lat: 48.1372, lon: 11.5756, country: "DE" },
+    { name: "Wien", lat: 48.2085, lon: 16.3721, country: "AT" },
+    { name: "Paris", lat: 48.8534, lon: 2.3488, country: "FR" },
+    { name: "London", lat: 51.5085, lon: -0.1257, country: "GB" },
+    { name: "Rom", lat: 41.8919, lon: 12.5113, country: "IT" },
+    { name: "Madrid", lat: 40.4165, lon: -3.7026, country: "ES" },
+    { name: "New York", lat: 40.7143, lon: -74.006, country: "US" },
+    { name: "Tokyo", lat: 35.6895, lon: 139.6917, country: "JP" },
+    { name: "Sydney", lat: -33.8678, lon: 151.2073, country: "AU" },
+    { name: "Kapstadt", lat: -33.9258, lon: 18.4232, country: "ZA" },
+    { name: "Rio de Janeiro", lat: -22.9064, lon: -43.1822, country: "BR" },
+    { name: "Dubai", lat: 25.276987, lon: 55.296249, country: "AE" },
+    { name: "Singapur", lat: 1.28967, lon: 103.8501, country: "SG" },
+    { name: "Moskau", lat: 55.7522, lon: 37.6156, country: "RU" },
+    { name: "Los Angeles", lat: 34.0522, lon: -118.2437, country: "US" },
+    { name: "Toronto", lat: 43.7001, lon: -79.4163, country: "CA" }
+];
+
+// --- THEME LOGIK ---
+function toggleTheme() {
+    const root = document.documentElement;
+    const isDark = root.style.getPropertyValue('--bg-color') === '#0f172a';
+    if (isDark) {
+        root.style.setProperty('--bg-color', '#f4f7fb');
+        root.style.setProperty('--text-color', '#333333');
+        root.style.setProperty('--nav-bg', '#ffffff');
+        root.style.setProperty('--card-bg', '#ffffff');
+        root.style.setProperty('--card-border', '#e2e8f0');
+        root.style.setProperty('--link-color', '#2E94D1');
+        root.style.setProperty('--desc-color', '#64748b');
+        root.style.setProperty('--accent-glow', 'rgba(56, 189, 248, 0.15)');
+    } else {
+        root.style.setProperty('--bg-color', '#0f172a');
+        root.style.setProperty('--text-color', '#f8fafc');
+        root.style.setProperty('--nav-bg', '#1e293b');
+        root.style.setProperty('--card-bg', '#1e293b');
+        root.style.setProperty('--card-border', '#334155');
+        root.style.setProperty('--link-color', '#7dd3fc');
+        root.style.setProperty('--desc-color', '#94a3b8');
+        root.style.setProperty('--accent-glow', 'rgba(56, 189, 248, 0.1)');
+    }
+}
+
+// --- WETTER CODES ---
+function getWeatherCodeInfo(code) {
+    const map = {
+        0: { label: "Klar ☀️", emoji: "☀️" },
+        1: { label: "Heiter 🌤️", emoji: "🌤️" },
+        2: { label: "Teils bewölkt ⛅", emoji: "⛅" },
+        3: { label: "Bedeckt ☁️", emoji: "☁️" },
+        45: { label: "Nebel 🌫️", emoji: "🌫️" },
+        48: { label: "Raureif 🌫️", emoji: "🌫️" },
+        51: { label: "Leichter Niesel 🌧️", emoji: "🌧️" },
+        53: { label: "Nieselregen 🌧️", emoji: "🌧️" },
+        55: { label: "Starker Niesel 🌧️", emoji: "🌧️" },
+        61: { label: "Leichter Regen 🌦️", emoji: "🌦️" },
+        63: { label: "Regen 🌧️", emoji: "🌧️" },
+        65: { label: "Starker Regen 🌧️", emoji: "🌧️" },
+        71: { label: "Leichter Schnee 🌨️", emoji: "🌨️" },
+        73: { label: "Schnee 🌨️", emoji: "🌨️" },
+        75: { label: "Starker Schnee ❄️", emoji: "❄️" },
+        77: { label: "Schneegriesel 🌨️", emoji: "🌨️" },
+        80: { label: "Regenschauer 🌦️", emoji: "🌦️" },
+        81: { label: "Starke Schauer 🌧️", emoji: "🌧️" },
+        82: { label: "Sturzregen ⛈️", emoji: "⛈️" },
+        85: { label: "Schneeschauer 🌨️", emoji: "🌨️" },
+        86: { label: "Starke Schneeschauer ❄️", emoji: "❄️" },
+        95: { label: "Gewitter ⚡", emoji: "⚡" },
+        96: { label: "Gewitter & Hagel ⛈️", emoji: "⛈️" },
+        99: { label: "Starker Hagel ⛈️", emoji: "⛈️" }
+    };
+    return map[code] || { label: "Unbekannt 🤔", emoji: "🟡" };
+}
+
+// --- AUTO-SUGGESTION ---
+const cityInput = document.getElementById('city-input');
+const suggestionsBox = document.getElementById('suggestions-box');
+let geocodingTimeout;
+
+cityInput.addEventListener('input', () => {
+    clearTimeout(geocodingTimeout);
+    const q = cityInput.value.trim();
+    if (q.length < 2) { suggestionsBox.classList.add('hidden'); return; }
+    geocodingTimeout = setTimeout(async () => {
         try {
-            if (window.supabase) {
-                glaggleDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-                console.log("Supabase Client erfolgreich initialisiert.");
-            }
-        } catch (e) {
-            console.warn("Supabase konnte nicht geladen werden. Nutze LocalStorage-Fallback.", e);
-        }
+            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=de&format=json`);
+            const data = await res.json();
+            if (data.results?.length > 0) showSuggestions(data.results);
+            else suggestionsBox.classList.add('hidden');
+        } catch (e) { console.warn(e); }
+    }, 300);
+});
 
-        // 19 Große Städte
-        const majorCities = [
-            { name: "Zürich", lat: 47.3769, lon: 8.5417, country: "CH" },
-            { name: "Berlin", lat: 52.5244, lon: 13.4105, country: "DE" },
-            { name: "Hamburg", lat: 53.5511, lon: 9.9937, country: "DE" },
-            { name: "München", lat: 48.1372, lon: 11.5756, country: "DE" },
-            { name: "Wien", lat: 48.2085, lon: 16.3721, country: "AT" },
-            { name: "Paris", lat: 48.8534, lon: 2.3488, country: "FR" },
-            { name: "London", lat: 51.5085, lon: -0.1257, country: "GB" },
-            { name: "Rom", lat: 41.8919, lon: 12.5113, country: "IT" },
-            { name: "Madrid", lat: 40.4165, lon: -3.7026, country: "ES" },
-            { name: "New York", lat: 40.7143, lon: -74.006, country: "US" },
-            { name: "Tokyo", lat: 35.6895, lon: 139.6917, country: "JP" },
-            { name: "Sydney", lat: -33.8678, lon: 151.2073, country: "AU" },
-            { name: "Kapstadt", lat: -33.9258, lon: 18.4232, country: "ZA" },
-            { name: "Rio de Janeiro", lat: -22.9064, lon: -43.1822, country: "BR" },
-            { name: "Dubai", lat: 25.276987, lon: 55.296249, country: "AE" },
-            { name: "Singapur", lat: 1.28967, lon: 103.8501, country: "SG" },
-            { name: "Moskau", lat: 55.7522, lon: 37.6156, country: "RU" },
-            { name: "Los Angeles", lat: 34.0522, lon: -118.2437, country: "US" },
-            { name: "Toronto", lat: 43.7001, lon: -79.4163, country: "CA" }
-        ];
+function showSuggestions(results) {
+    suggestionsBox.innerHTML = ''; suggestionsBox.classList.remove('hidden');
+    results.forEach(city => {
+        const display = `${city.name} (${city.country || ''}${city.admin1 ? ', ' + city.admin1 : ''})`;
+        const div = document.createElement('div');
+        div.className = 'px-5 py-3 hover:bg-[var(--accent-glow)] text-[var(--text-color)] text-base font-bold cursor-pointer border-b border-[var(--card-border)] transition-colors';
+        div.innerText = display;
+        div.onclick = () => {
+            cityInput.value = city.name; suggestionsBox.classList.add('hidden');
+            loadWeatherForLocation(city.latitude, city.longitude, city.name, city.country_code || 'DE');
+        };
+        suggestionsBox.appendChild(div);
+    });
+}
+document.addEventListener('click', (e) => { if (e.target !== cityInput) suggestionsBox.classList.add('hidden'); });
 
-        // --- THEME LOGIK ---
-        function toggleTheme() {
-            const root = document.documentElement;
-            const isDark = root.style.getPropertyValue('--bg-color') === '#0f172a';
-            if (isDark) {
-                root.style.setProperty('--bg-color', '#f4f7fb');
-                root.style.setProperty('--text-color', '#333333');
-                root.style.setProperty('--nav-bg', '#ffffff');
-                root.style.setProperty('--card-bg', '#ffffff');
-                root.style.setProperty('--card-border', '#e2e8f0');
-                root.style.setProperty('--link-color', '#2E94D1');
-                root.style.setProperty('--desc-color', '#64748b');
-                root.style.setProperty('--accent-glow', 'rgba(56, 189, 248, 0.15)');
-            } else {
-                root.style.setProperty('--bg-color', '#0f172a');
-                root.style.setProperty('--text-color', '#f8fafc');
-                root.style.setProperty('--nav-bg', '#1e293b');
-                root.style.setProperty('--card-bg', '#1e293b');
-                root.style.setProperty('--card-border', '#334155');
-                root.style.setProperty('--link-color', '#7dd3fc');
-                root.style.setProperty('--desc-color', '#94a3b8');
-                root.style.setProperty('--accent-glow', 'rgba(56, 189, 248, 0.1)');
-            }
-        }
+// --- HYBRID CACHING (Supabase + LocalStorage Fallback) ---
+async function getCachedWeatherData(cityName) {
+    const cleanName = cityName.trim().toLowerCase();
 
-        // --- MAP & REGENRADAR ---
-        let map, radarLayers = [], radarTimestamps = [], currentRadarIndex = 0, radarInterval, isRadarPlaying = true;
-
-        function initMap(lat, lon) {
-            if (map) {
-                map.setView([lat, lon], 8);
-                map.eachLayer((layer) => { if (layer instanceof L.Marker) map.removeLayer(layer); });
-                L.marker([lat, lon]).addTo(map).bindPopup('<b>Glaggle-Zielgebiet!</b>').openPopup();
-                
-                // Behebt das Leaflet-Problem bei initial unsichtbaren Containern
-                setTimeout(() => map.invalidateSize(), 200); 
-                
-                loadRadarLayers();
-                return;
-            }
-            map = L.map('radar-map').setView([lat, lon], 8);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; OpenStreetMap'
-            }).addTo(map);
-            L.marker([lat, lon]).addTo(map).bindPopup('<b>Glaggle-Zielgebiet!</b>').openPopup();
-            
-            setTimeout(() => map.invalidateSize(), 200);
-            
-            loadRadarLayers();
-        }
-
-        async function loadRadarLayers() {
-            try {
-                const res = await fetch('https://api.rainviewer.com/public/weather-maps.json');
-                const data = await res.json();
-                
-                const host = data.host || "https://tilecache.rainviewer.com";
-                radarTimestamps = data.radar.past;
-                
-                radarLayers.forEach(l => map.removeLayer(l));
-                radarLayers = [];
-                
-                radarTimestamps.forEach(ts => {
-                    const layer = L.tileLayer(`${host}${ts.path}/256/{z}/{x}/{y}/2/1_1.png`, {
-                        opacity: 0, 
-                        zIndex: 100,
-                        transparent: true
-                    }).addTo(map);
-                    radarLayers.push(layer);
-                });
-                
-                currentRadarIndex = 0;
-                
-                // FIX: Erste Wolken-Ebene direkt sichtbar machen, damit die Animation nicht leer startet!
-                if (radarLayers.length > 0) {
-                    radarLayers[0].setOpacity(0.65);
-                    const date = new Date(radarTimestamps[0].time * 1000);
-                    document.getElementById('radar-time-label').innerText = 
-                        `${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')} Uhr`;
-                }
-
-                startRadarAnimation();
-            } catch (err) { console.warn("Radar Fehler:", err); }
-        }
-
-        function startRadarAnimation() {
-            clearInterval(radarInterval);
-            if (!isRadarPlaying || radarLayers.length === 0) return;
-            
-            radarInterval = setInterval(() => {
-                radarLayers.forEach(l => l.setOpacity(0));
-                currentRadarIndex = (currentRadarIndex + 1) % radarLayers.length;
-                
-                const currentLayer = radarLayers[currentRadarIndex];
-                if (currentLayer) {
-                    currentLayer.setOpacity(0.65);
-                    const date = new Date(radarTimestamps[currentRadarIndex].time * 1000);
-                    document.getElementById('radar-time-label').innerText = 
-                        `${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')} Uhr`;
-                }
-            }, 1000);
-        }
-
-        function toggleRadarPlayback() {
-            const btn = document.getElementById('radar-play-btn');
-            if (isRadarPlaying) {
-                isRadarPlaying = false; clearInterval(radarInterval);
-                btn.innerText = "▶️ Starten"; btn.classList.replace('bg-[var(--accent)]', 'bg-green-500');
-            } else {
-                isRadarPlaying = true; startRadarAnimation();
-                btn.innerText = "⏸️ Pause"; btn.classList.replace('bg-green-500', 'bg-[var(--accent)]');
-            }
-        }
-
-        // --- WETTER CODES ---
-        function getWeatherCodeInfo(code) {
-            const map = {
-                0: { label: "Klar ☀️", emoji: "☀️" },
-                1: { label: "Heiter 🌤️", emoji: "🌤️" },
-                2: { label: "Teils bewölkt ⛅", emoji: "⛅" },
-                3: { label: "Bedeckt ☁️", emoji: "☁️" },
-                45: { label: "Nebel 🌫️", emoji: "🌫️" },
-                48: { label: "Raureif 🌫️", emoji: "🌫️" },
-                51: { label: "Leichter Niesel 🌧️", emoji: "🌧️" },
-                53: { label: "Nieselregen 🌧️", emoji: "🌧️" },
-                55: { label: "Starker Niesel 🌧️", emoji: "🌧️" },
-                61: { label: "Leichter Regen 🌦️", emoji: "🌦️" },
-                63: { label: "Regen 🌧️", emoji: "🌧️" },
-                65: { label: "Starker Regen 🌧️", emoji: "🌧️" },
-                71: { label: "Leichter Schnee 🌨️", emoji: "🌨️" },
-                73: { label: "Schnee 🌨️", emoji: "🌨️" },
-                75: { label: "Starker Schnee ❄️", emoji: "❄️" },
-                77: { label: "Schneegriesel 🌨️", emoji: "🌨️" },
-                80: { label: "Regenschauer 🌦️", emoji: "🌦️" },
-                81: { label: "Starke Schauer 🌧️", emoji: "🌧️" },
-                82: { label: "Sturzregen ⛈️", emoji: "⛈️" },
-                85: { label: "Schneeschauer 🌨️", emoji: "🌨️" },
-                86: { label: "Starke Schneeschauer ❄️", emoji: "❄️" },
-                95: { label: "Gewitter ⚡", emoji: "⚡" },
-                96: { label: "Gewitter & Hagel ⛈️", emoji: "⛈️" },
-                99: { label: "Starker Hagel ⛈️", emoji: "⛈️" }
-            };
-            return map[code] || { label: "Unbekannt 🤔", emoji: "🟡" };
-        }
-
-        // --- AUTO-SUGGESTION ---
-        const cityInput = document.getElementById('city-input');
-        const suggestionsBox = document.getElementById('suggestions-box');
-        let geocodingTimeout;
-
-        cityInput.addEventListener('input', () => {
-            clearTimeout(geocodingTimeout);
-            const q = cityInput.value.trim();
-            if (q.length < 2) { suggestionsBox.classList.add('hidden'); return; }
-            geocodingTimeout = setTimeout(async () => {
-                try {
-                    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=de&format=json`);
-                    const data = await res.json();
-                    if (data.results?.length > 0) showSuggestions(data.results);
-                    else suggestionsBox.classList.add('hidden');
-                } catch (e) { console.warn(e); }
-            }, 300);
-        });
-
-        function showSuggestions(results) {
-            suggestionsBox.innerHTML = ''; suggestionsBox.classList.remove('hidden');
-            results.forEach(city => {
-                const display = `${city.name} (${city.country || ''}${city.admin1 ? ', ' + city.admin1 : ''})`;
-                const div = document.createElement('div');
-                div.className = 'px-5 py-3 hover:bg-[var(--accent-glow)] text-[var(--text-color)] text-base font-bold cursor-pointer border-b border-[var(--card-border)] transition-colors';
-                div.innerText = display;
-                div.onclick = () => {
-                    cityInput.value = city.name; suggestionsBox.classList.add('hidden');
-                    loadWeatherForLocation(city.latitude, city.longitude, city.name, city.country_code || 'DE');
-                };
-                suggestionsBox.appendChild(div);
-            });
-        }
-        document.addEventListener('click', (e) => { if (e.target !== cityInput) suggestionsBox.classList.add('hidden'); });
-
-
-        // --- HYBRID CACHING (Supabase + LocalStorage Fallback) ---
-        async function getCachedWeatherData(cityName) {
-            const cleanName = cityName.trim().toLowerCase();
-            
-            // 1. Versuche Supabase
-            if (glaggleDb) {
-                try {
-                    const { data, error } = await glaggleDb.from(CACHE_TABLE).select('*').eq('city_name_lower', cleanName).single();
-                    if (data && !error) {
-                        const ageMin = (new Date() - new Date(data.updated_at)) / 60000;
-                        if (ageMin < 15) {
-                            updateCacheIndicator(true, Math.round(ageMin), "Supabase Cloud");
-                            return JSON.parse(data.weather_json);
-                        }
-                    }
-                } catch (err) { console.log("Supabase Read failed, versuche Local..."); }
-            }
-
-            // 2. Fallback LocalStorage
-            const local = localStorage.getItem(`glaggle_meteo_${cleanName}`);
-            if (local) {
-                const parsed = JSON.parse(local);
-                const ageMin = (new Date() - new Date(parsed.timestamp)) / 60000;
+    if (glaggleDb) {
+        try {
+            const { data, error } = await glaggleDb.from(CACHE_TABLE).select('*').eq('city_name_lower', cleanName).single();
+            if (data && !error) {
+                const ageMin = (new Date() - new Date(data.updated_at)) / 60000;
                 if (ageMin < 15) {
-                    updateCacheIndicator(true, Math.round(ageMin), "Lokaler Speicher");
-                    return parsed.data;
+                    updateCacheIndicator(true, Math.round(ageMin), "Supabase Cloud");
+                    return JSON.parse(data.weather_json);
                 }
             }
-            return null;
+        } catch (err) { console.log("Supabase Read failed, versuche Local..."); }
+    }
+
+    const local = localStorage.getItem(`glaggle_meteo_${cleanName}`);
+    if (local) {
+        const parsed = JSON.parse(local);
+        const ageMin = (new Date() - new Date(parsed.timestamp)) / 60000;
+        if (ageMin < 15) {
+            updateCacheIndicator(true, Math.round(ageMin), "Lokaler Speicher");
+            return parsed.data;
         }
+    }
+    return null;
+}
 
-        async function saveWeatherToCache(cityName, data, lat, lon, countryCode) {
-            const cleanName = cityName.trim().toLowerCase();
-            const nowIso = new Date().toISOString();
-            
-            // Immer lokal speichern (Offline-Sicherheit)
-            localStorage.setItem(`glaggle_meteo_${cleanName}`, JSON.stringify({ timestamp: nowIso, data: data }));
+async function saveWeatherToCache(cityName, data, lat, lon, countryCode) {
+    const cleanName = cityName.trim().toLowerCase();
+    const nowIso = new Date().toISOString();
 
-            // Falls Supabase verbunden ist, auch in Cloud pushen
-            if (glaggleDb) {
-                try {
-                    await glaggleDb.from(CACHE_TABLE).upsert({
-                        city_name_lower: cleanName, city_name: cityName, latitude: lat, longitude: lon,
-                        country_code: countryCode, weather_json: JSON.stringify(data), updated_at: nowIso
-                    }, { onConflict: 'city_name_lower' });
-                } catch (err) { console.warn("Konnte Cache nicht in Supabase schreiben (Normal bei fehlenden Rechten)."); }
-            }
+    localStorage.setItem(`glaggle_meteo_${cleanName}`, JSON.stringify({ timestamp: nowIso, data: data }));
+
+    if (glaggleDb) {
+        try {
+            await glaggleDb.from(CACHE_TABLE).upsert({
+                city_name_lower: cleanName, city_name: cityName, latitude: lat, longitude: lon,
+                country_code: countryCode, weather_json: JSON.stringify(data), updated_at: nowIso
+            }, { onConflict: 'city_name_lower' });
+        } catch (err) { console.warn("Konnte Cache nicht in Supabase schreiben (Normal bei fehlenden Rechten)."); }
+    }
+}
+
+function updateCacheIndicator(isCached, ageMin = 0, source = "") {
+    const ind = document.getElementById('cache-indicator');
+    if (isCached) ind.innerHTML = `<span class="h-3 w-3 rounded-full bg-blue-500 inline-block shadow-[0_0_8px_#3b82f6]"></span> Geladen aus ${source} (${ageMin} Min alt)`;
+    else ind.innerHTML = `<span class="h-3 w-3 rounded-full bg-orange-500 inline-block animate-pulse shadow-[0_0_8px_#f97316]"></span> Frische API-Daten geladen!`;
+}
+
+// --- HAUPT LOGIK WETTER ---
+async function searchWeather() {
+    const q = cityInput.value.trim(); if (!q) return;
+    document.getElementById('loader').classList.remove('hidden');
+    document.getElementById('weather-dashboard').classList.add('hidden');
+    try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=de&format=json`);
+        const data = await res.json();
+        if (!data.results) throw new Error("Nicht gefunden");
+        const c = data.results[0];
+        document.getElementById('dashboard-title').innerText = "Suchergebnis";
+        await loadWeatherForLocation(c.latitude, c.longitude, c.name, c.country_code || 'DE');
+    } catch (err) {
+        alert("Ort nicht gefunden oder Fehler aufgetreten!");
+        document.getElementById('loader').classList.add('hidden');
+    }
+}
+
+async function loadWeatherForLocation(lat, lon, cityName, countryCode) {
+    document.getElementById('loader').classList.remove('hidden');
+    document.getElementById('weather-dashboard').classList.add('hidden');
+    try {
+        let weatherData = await getCachedWeatherData(cityName);
+        if (!weatherData) {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`;
+            const res = await fetch(url);
+            weatherData = await res.json();
+            await saveWeatherToCache(cityName, weatherData, lat, lon, countryCode);
+            updateCacheIndicator(false);
         }
+        renderDashboard(cityName, countryCode, weatherData);
+    } catch (err) {
+        console.error(err); alert("Fehler beim Laden des Wetters.");
+    } finally {
+        document.getElementById('loader').classList.add('hidden');
+    }
+}
 
-        function updateCacheIndicator(isCached, ageMin=0, source="") {
-            const ind = document.getElementById('cache-indicator');
-            if (isCached) ind.innerHTML = `<span class="h-3 w-3 rounded-full bg-blue-500 inline-block shadow-[0_0_8px_#3b82f6]"></span> Geladen aus ${source} (${ageMin} Min alt)`;
-            else ind.innerHTML = `<span class="h-3 w-3 rounded-full bg-orange-500 inline-block animate-pulse shadow-[0_0_8px_#f97316]"></span> Frische API-Daten geladen!`;
-        }
+function renderDashboard(cityName, countryCode, data) {
+    document.getElementById('weather-dashboard').classList.remove('hidden');
+    const cur = data.current;
+    const codeInfo = getWeatherCodeInfo(cur.weather_code);
 
-        // --- HAUPT LOGIK WETTER ---
-        async function searchWeather() {
-            const q = cityInput.value.trim(); if (!q) return;
-            document.getElementById('loader').classList.remove('hidden');
-            document.getElementById('weather-dashboard').classList.add('hidden');
-            try {
-                const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=de&format=json`);
-                const data = await res.json();
-                if (!data.results) throw new Error("Nicht gefunden");
-                const c = data.results[0];
-                document.getElementById('dashboard-title').innerText = "Suchergebnis";
-                await loadWeatherForLocation(c.latitude, c.longitude, c.name, c.country_code || 'DE');
-            } catch (err) {
-                alert("Ort nicht gefunden oder Fehler aufgetreten!");
-                document.getElementById('loader').classList.add('hidden');
-            }
-        }
+    document.getElementById('weather-city-name').innerText = cityName;
+    document.getElementById('weather-location-country').innerText = countryCode;
+    document.getElementById('weather-temp').innerText = Math.round(cur.temperature_2m);
+    document.getElementById('weather-feels').innerText = Math.round(cur.apparent_temperature) + "°C";
+    document.getElementById('weather-humidity').innerText = cur.relative_humidity_2m + "%";
+    document.getElementById('weather-wind').innerText = cur.wind_speed_10m + " km/h";
+    document.getElementById('weather-icon').innerText = codeInfo.emoji;
+    document.getElementById('bg-weather-icon').innerText = codeInfo.emoji;
 
-        async function loadWeatherForLocation(lat, lon, cityName, countryCode) {
-            document.getElementById('loader').classList.remove('hidden');
-            document.getElementById('weather-dashboard').classList.add('hidden');
-            try {
-                let weatherData = await getCachedWeatherData(cityName);
-                if (!weatherData) {
-                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`;
-                    const res = await fetch(url);
-                    weatherData = await res.json();
-                    await saveWeatherToCache(cityName, weatherData, lat, lon, countryCode);
-                    updateCacheIndicator(false);
-                }
-                renderDashboard(cityName, countryCode, weatherData, lat, lon);
-            } catch (err) {
-                console.error(err); alert("Fehler beim Laden des Wetters.");
-            } finally {
-                document.getElementById('loader').classList.add('hidden');
-            }
-        }
+    const rainProb = data.hourly.precipitation_probability[new Date().getHours()] || 0;
+    document.getElementById('weather-rain-prob').innerText = rainProb + "%";
+    document.getElementById('weather-datetime').innerText = "Stand: " + new Date().toLocaleDateString('de-DE', { weekday: 'long', hour: '2-digit', minute: '2-digit' }) + " Uhr";
 
-        function renderDashboard(cityName, countryCode, data, lat, lon) {
-            document.getElementById('weather-dashboard').classList.remove('hidden');
-            const cur = data.current;
-            const codeInfo = getWeatherCodeInfo(cur.weather_code);
+    // 24h
+    const hCont = document.getElementById('hourly-forecast-container'); hCont.innerHTML = '';
+    for (let i = 0; i < 24; i++) {
+        const hr = new Date(data.hourly.time[i]);
+        const inf = getWeatherCodeInfo(data.hourly.weather_code[i]);
+        hCont.innerHTML += `
+            <div class="flex flex-col items-center p-4 bg-[var(--card-bg)] border-2 border-[var(--card-border)] rounded-2xl min-w-[90px] text-center hover:border-[var(--accent)] transition-colors">
+                <p class="text-sm font-bold text-[var(--desc-color)]">${String(hr.getHours()).padStart(2, '0')}:00</p>
+                <span class="text-3xl my-3 filter drop-shadow-sm">${inf.emoji}</span>
+                <p class="text-lg font-black text-[var(--text-color)]">${Math.round(data.hourly.temperature_2m[i])}°</p>
+            </div>`;
+    }
 
-            document.getElementById('weather-city-name').innerText = cityName;
-            document.getElementById('weather-location-country').innerText = countryCode;
-            document.getElementById('weather-temp').innerText = Math.round(cur.temperature_2m);
-            document.getElementById('weather-feels').innerText = Math.round(cur.apparent_temperature) + "°C";
-            document.getElementById('weather-humidity').innerText = cur.relative_humidity_2m + "%";
-            document.getElementById('weather-wind').innerText = cur.wind_speed_10m + " km/h";
-            document.getElementById('weather-icon').innerText = codeInfo.emoji;
-            document.getElementById('bg-weather-icon').innerText = codeInfo.emoji;
+    // 7 Days
+    const dCont = document.getElementById('daily-forecast-container'); dCont.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+        const dayStr = data.daily.time[i];
+        const day = new Date(dayStr);
+        const isToday = i === 0;
 
-            const rainProb = data.hourly.precipitation_probability[new Date().getHours()] || 0;
-            document.getElementById('weather-rain-prob').innerText = rainProb + "%";
-            document.getElementById('weather-datetime').innerText = "Stand: " + new Date().toLocaleDateString('de-DE', {weekday:'long', hour:'2-digit', minute:'2-digit'}) + " Uhr";
+        let dailyCode = data.daily.weather_code[i];
 
-            // 24h
-            const hCont = document.getElementById('hourly-forecast-container'); hCont.innerHTML = '';
-            for (let i = 0; i < 24; i++) {
-                const hr = new Date(data.hourly.time[i]);
-                const inf = getWeatherCodeInfo(data.hourly.weather_code[i]);
-                hCont.innerHTML += `
-                    <div class="flex flex-col items-center p-4 bg-[var(--card-bg)] border-2 border-[var(--card-border)] rounded-2xl min-w-[90px] text-center hover:border-[var(--accent)] transition-colors">
-                        <p class="text-sm font-bold text-[var(--desc-color)]">${String(hr.getHours()).padStart(2,'0')}:00</p>
-                        <span class="text-3xl my-3 filter drop-shadow-sm">${inf.emoji}</span>
-                        <p class="text-lg font-black text-[var(--text-color)]">${Math.round(data.hourly.temperature_2m[i])}°</p>
-                    </div>`;
-            }
-
-            // 7 Days
-            const dCont = document.getElementById('daily-forecast-container'); dCont.innerHTML = '';
-            for (let i = 0; i < 7; i++) {
-                const dayStr = data.daily.time[i]; // z.B. "2026-07-09"
-                const day = new Date(dayStr);
-                const isToday = i === 0;
-                
-                let dailyCode = data.daily.weather_code[i];
-
-                // FIX: Open-Meteo macht oft den ganzen Tag "Bedeckt" (3), wenn es nur nachts bewölkt war.
-                // Wir berechnen hier zur Sicherheit den häufigsten Code für die echten Tagesstunden (08:00 - 18:00).
-                if (dailyCode <= 3) {
-                    let daytimeCodes = [];
-                    for (let j = 0; j < data.hourly.time.length; j++) {
-                        if (data.hourly.time[j].startsWith(dayStr)) {
-                            let h = new Date(data.hourly.time[j]).getHours();
-                            if (h >= 8 && h <= 18) {
-                                daytimeCodes.push(data.hourly.weather_code[j]);
-                            }
-                        }
-                    }
-                    if (daytimeCodes.length > 0) {
-                        let counts = {};
-                        let maxCode = daytimeCodes[0];
-                        let maxCount = 0;
-                        daytimeCodes.forEach(c => {
-                            counts[c] = (counts[c] || 0) + 1;
-                            if (counts[c] > maxCount) { maxCount = counts[c]; maxCode = c; }
-                        });
-                        dailyCode = maxCode; // Überschreibt die "immer Bedeckt" API mit den echten Tageswerten!
+        if (dailyCode <= 3) {
+            let daytimeCodes = [];
+            for (let j = 0; j < data.hourly.time.length; j++) {
+                if (data.hourly.time[j].startsWith(dayStr)) {
+                    let h = new Date(data.hourly.time[j]).getHours();
+                    if (h >= 8 && h <= 18) {
+                        daytimeCodes.push(data.hourly.weather_code[j]);
                     }
                 }
-
-                const inf = getWeatherCodeInfo(dailyCode);
-                
-                dCont.innerHTML += `
-                    <div class="flex items-center justify-between p-4 rounded-2xl border-2 ${isToday ? 'border-[var(--accent)] bg-[var(--accent-glow)]' : 'border-[var(--card-border)] bg-[var(--card-bg)]'}">
-                        <div class="w-24">
-                            <p class="font-extrabold text-[var(--text-color)] text-base">${isToday ? "Heute" : day.toLocaleDateString('de-DE',{weekday:'short'})}</p>
-                            <p class="text-xs font-bold text-[var(--desc-color)]">${day.toLocaleDateString('de-DE',{day:'numeric',month:'short'})}</p>
-                        </div>
-                        <div class="flex items-center gap-3">
-                            <span class="text-3xl filter drop-shadow-sm">${inf.emoji}</span>
-                            <span class="text-sm font-bold text-[var(--desc-color)] hidden sm:inline">${inf.label}</span>
-                        </div>
-                        <div class="w-16 text-right">
-                            <span class="font-black text-lg text-[var(--text-color)]">${Math.round(data.daily.temperature_2m_max[i])}°</span>
-                            <span class="text-[var(--desc-color)] font-bold ml-1">${Math.round(data.daily.temperature_2m_min[i])}°</span>
-                        </div>
-                    </div>`;
             }
-
-            initMap(lat, lon);
-            // Smooth Scroll nach oben
-            document.getElementById('weather-dashboard').scrollIntoView({behavior: "smooth"});
-        }
-
-        // --- WELTWETTER (19 Städte Batch-Fetch) ---
-        async function loadWorldWeather() {
-            try {
-                // Open-Meteo erlaubt Batch-Fetching, indem man lat/lon kommagetrennt übergibt
-                const lats = majorCities.map(c => c.lat).join(',');
-                const lons = majorCities.map(c => c.lon).join(',');
-                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code&timezone=auto`;
-                
-                const res = await fetch(url);
-                const data = await res.json(); // Array of responses
-                
-                const grid = document.getElementById('world-cities-grid');
-                grid.innerHTML = '';
-
-                majorCities.forEach((city, index) => {
-                    const currentData = data[index].current;
-                    const temp = Math.round(currentData.temperature_2m);
-                    const inf = getWeatherCodeInfo(currentData.weather_code);
-
-                    const card = document.createElement('div');
-                    card.className = 'world-city-card p-4 flex flex-col items-center text-center shadow-sm';
-                    card.innerHTML = `
-                        <p class="text-[10px] font-black text-[var(--desc-color)] uppercase tracking-wider mb-1">${city.country}</p>
-                        <h4 class="font-extrabold text-[var(--text-color)] text-lg line-clamp-1">${city.name}</h4>
-                        <span class="text-4xl my-2 drop-shadow-sm">${inf.emoji}</span>
-                        <p class="text-xl font-black text-[var(--accent)]">${temp}°C</p>
-                    `;
-                    // Klick lädt das volle Dashboard für diese Stadt
-                    card.onclick = () => {
-                        document.getElementById('dashboard-title').innerText = "Ausgewählte Metropole";
-                        loadWeatherForLocation(city.lat, city.lon, city.name, city.country);
-                    };
-                    grid.appendChild(card);
+            if (daytimeCodes.length > 0) {
+                let counts = {};
+                let maxCode = daytimeCodes[0];
+                let maxCount = 0;
+                daytimeCodes.forEach(c => {
+                    counts[c] = (counts[c] || 0) + 1;
+                    if (counts[c] > maxCount) { maxCount = counts[c]; maxCode = c; }
                 });
-            } catch (e) {
-                document.getElementById('world-cities-grid').innerHTML = '<p class="text-red-500 font-bold">Fehler beim Laden des Weltwetters.</p>';
+                dailyCode = maxCode;
             }
         }
+
+        const inf = getWeatherCodeInfo(dailyCode);
+
+        dCont.innerHTML += `
+            <div class="flex items-center justify-between p-4 rounded-2xl border-2 ${isToday ? 'border-[var(--accent)] bg-[var(--accent-glow)]' : 'border-[var(--card-border)] bg-[var(--card-bg)]'}">
+                <div class="w-24">
+                    <p class="font-extrabold text-[var(--text-color)] text-base">${isToday ? "Heute" : day.toLocaleDateString('de-DE', { weekday: 'short' })}</p>
+                    <p class="text-xs font-bold text-[var(--desc-color)]">${day.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl filter drop-shadow-sm">${inf.emoji}</span>
+                    <span class="text-sm font-bold text-[var(--desc-color)] hidden sm:inline">${inf.label}</span>
+                </div>
+                <div class="w-16 text-right">
+                    <span class="font-black text-lg text-[var(--text-color)]">${Math.round(data.daily.temperature_2m_max[i])}°</span>
+                    <span class="text-[var(--desc-color)] font-bold ml-1">${Math.round(data.daily.temperature_2m_min[i])}°</span>
+                </div>
+            </div>`;
+    }
+
+    document.getElementById('weather-dashboard').scrollIntoView({ behavior: "smooth" });
+}
+
+// --- WELTWETTER (19 Städte Batch-Fetch) ---
+async function loadWorldWeather() {
+    try {
+        const lats = majorCities.map(c => c.lat).join(',');
+        const lons = majorCities.map(c => c.lon).join(',');
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code&timezone=auto`;
+
+        const res = await fetch(url);
+        const data = await res.json();
+
+        const grid = document.getElementById('world-cities-grid');
+        grid.innerHTML = '';
+
+        majorCities.forEach((city, index) => {
+            const currentData = data[index].current;
+            const temp = Math.round(currentData.temperature_2m);
+            const inf = getWeatherCodeInfo(currentData.weather_code);
+
+            const card = document.createElement('div');
+            card.className = 'world-city-card p-4 flex flex-col items-center text-center shadow-sm';
+            card.innerHTML = `
+                <p class="text-[10px] font-black text-[var(--desc-color)] uppercase tracking-wider mb-1">${city.country}</p>
+                <h4 class="font-extrabold text-[var(--text-color)] text-lg line-clamp-1">${city.name}</h4>
+                <span class="text-4xl my-2 drop-shadow-sm">${inf.emoji}</span>
+                <p class="text-xl font-black text-[var(--accent)]">${temp}°C</p>
+            `;
+            card.onclick = () => {
+                document.getElementById('dashboard-title').innerText = "Ausgewählte Metropole";
+                loadWeatherForLocation(city.lat, city.lon, city.name, city.country);
+            };
+            grid.appendChild(card);
+        });
+    } catch (e) {
+        document.getElementById('world-cities-grid').innerHTML = '<p class="text-red-500 font-bold">Fehler beim Laden des Weltwetters.</p>';
+    }
+}
 
 function initApp() {
     loadWorldWeather();
 
-    // NEU: Prüfen ob eine Stadt per URL übergeben wurde
     const urlParams = new URLSearchParams(window.location.search);
     const cityParam = urlParams.get('city');
 
     if (cityParam) {
         document.getElementById('city-input').value = cityParam;
         document.getElementById('dashboard-title').innerText = "Gesuchte Stadt";
-        // Direkt die bestehende Such-Logik nutzen (Geocoding + Laden)
         searchWeather();
-        return; // GPS-Ortung überspringen, da Stadt schon vorgegeben ist
+        return;
     }
 
-    // Bestehende GPS-Logik nur wenn keine Stadt übergeben wurde
     if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
             async (position) => {
@@ -768,7 +644,7 @@ function initApp() {
                     const city = revData.city || revData.locality || "Mein Standort";
                     document.getElementById('dashboard-title').innerText = "Dein Aktueller Standort";
                     loadWeatherForLocation(lat, lon, city, revData.countryCode || '');
-                } catch(e) {
+                } catch (e) {
                     document.getElementById('dashboard-title').innerText = "Dein Aktueller Standort";
                     loadWeatherForLocation(lat, lon, "Hier bei mir", "CH");
                 }
@@ -783,8 +659,7 @@ function initApp() {
     }
 }
 
-        // Start!
-        window.onload = initApp;
-    </script>
+window.onload = initApp;
+</script>
 </body>
 </html>
