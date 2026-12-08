@@ -11,27 +11,30 @@
 
     if (!overlay || !flickerBtn) return;
 
-    // Sicherstellen, dass Konfetti immer ÜBER dem Overlay liegt
-    function fireConfetti(bigBurst = false) {
-        if (typeof confetti !== 'function') return;
+const GLAGGLE_COLORS = ['#70C4F7', '#2E94D1', '#4285F4', '#34A853', '#FBBC05', '#EA4335', '#FF6D00'];
 
-        const defaults = { zIndex: 99999, spread: 70, origin: { y: 0.65 } };
+function fireConfetti(bigBurst = false) {
+    if (typeof confetti !== 'function') return;
 
-        if (bigBurst) {
-            // Großer Schwarm für den Start (links, mitte, rechts)
-            confetti({ ...defaults, particleCount: 70, angle: 60, origin: { x: 0.1, y: 0.7 } });
-            confetti({ ...defaults, particleCount: 90, angle: 90, origin: { x: 0.5, y: 0.6 } });
-            confetti({ ...defaults, particleCount: 70, angle: 120, origin: { x: 0.9, y: 0.7 } });
-        } else {
-            // Kleinerer Schuss beim Klick auf den Flicker unten
-            confetti({
-                ...defaults,
-                particleCount: 45,
-                spread: 60,
-                origin: { x: 0.5, y: 0.92 }
-            });
-        }
+    const base = {
+        colors: GLAGGLE_COLORS,
+        zIndex: 100002,
+        spread: 70
+    };
+
+    if (bigBurst) {
+        confetti({ ...base, particleCount: 70, angle: 60, origin: { x: 0.12, y: 0.7 } });
+        confetti({ ...base, particleCount: 95, angle: 90, origin: { x: 0.5, y: 0.6 } });
+        confetti({ ...base, particleCount: 70, angle: 120, origin: { x: 0.88, y: 0.7 } });
+    } else {
+        confetti({
+            ...base,
+            particleCount: 45,
+            spread: 60,
+            origin: { x: 0.5, y: 0.92 }
+        });
     }
+}
 
     // --- Supabase REST Helfer (kein extra SDK nötig) ---
     async function fetchGlobalCount() {
