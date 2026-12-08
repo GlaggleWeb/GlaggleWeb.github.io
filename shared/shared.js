@@ -176,8 +176,7 @@
             setTimeout(() => p.remove(), 600);
         });
     }
-
-    // ---- Start ---------------------------------------------------------
+// ---- Start ---------------------------------------------------------
     const ready = (async () => {
         try {
             await domReady();
@@ -186,8 +185,14 @@
                 .then(r => r.ok ? r.json() : null)
                 .then(j => { if (j && j.v) localStorage.setItem('glaggle_v', String(j.v)); })
                 .catch(() => {});
+
             try { await loadFeature('core'); }
             catch (err) { console.error('[Glaggle] core', err); }
+
+            // Immer automatisch laden (ohne data-features="birthday")
+            try { await loadFeature('birthday'); }
+            catch (err) { console.error('[Glaggle] birthday', err); }
+
             for (const name of wanted) {
                 try { await loadFeature(name); }
                 catch (err) { console.error('[Glaggle]', name, err); }
