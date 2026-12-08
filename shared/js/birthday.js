@@ -2,7 +2,7 @@
     'use strict';
 
     // 1. SUPABASE KONFIGURATION EINTRAGEN
-    const SUPABASE_URL = 'https://khainlzhocznvhysnabu.supabase.co/rest/v1/';
+    const SUPABASE_URL = 'https://khainlzhocznvhysnabu.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_XG2m5idpwwRRCQQa-ESkIw_6Sq_mC22';
 
     const overlay = document.getElementById('glaggle-bday-overlay');
