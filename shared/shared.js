@@ -66,6 +66,15 @@
             css:  ['css/smart-mouse.css'],
             js:   ['js/smart-mouse.js']
         },
+       birthday: {
+            deps: ['core'],
+            html: [['components/birthday.html', 'body', 'beforeend']],
+            css:  ['css/birthday.css'],
+            js:   [
+                'https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js',
+                'js/birthday.js'
+            ]
+        },
         voice: {
             deps: ['design', 'smart-mouse'],   // Voice ruft applyTheme, setBgMode, glaggleAudio, enableSmartMouse auf
             html: [['components/voice-assistant.html', 'body', 'beforeend']],
