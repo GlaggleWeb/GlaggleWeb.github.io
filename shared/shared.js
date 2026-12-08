@@ -135,9 +135,15 @@
         });
     }
 
-    const pending = {};
+const pending = {};
     function loadFeature(name) {
-        return pending[name] || (pending[name] = runFeature(name));
+        if (done.has(name)) return Promise.resolve();
+        if (!pending[name]) {
+            pending[name] = runFeature(name).finally(() => {
+                delete pending[name];
+            });
+        }
+        return pending[name];
     }
 
     async function runFeature(name) {
@@ -189,11 +195,12 @@
             try { await loadFeature('core'); }
             catch (err) { console.error('[Glaggle] core', err); }
 
-            // Immer automatisch laden (ohne data-features="birthday")
+            // Automatisches Laden von birthday (ohne data-features="birthday")
             try { await loadFeature('birthday'); }
-            catch (err) { console.error('[Glaggle] birthday', err); }
+            catch (err) { console.error('[Glaggle] birthday auto-load fehlgeschlagen:', err); }
 
             for (const name of wanted) {
+                if (name === 'birthday') continue; // schon automatisch geladen
                 try { await loadFeature(name); }
                 catch (err) { console.error('[Glaggle]', name, err); }
             }
@@ -203,7 +210,6 @@
             setTimeout(hidePreloader, 300);
         }
     })();
-
     setTimeout(hidePreloader, 10000);   // Notausgang, falls irgendetwas hängt
 
     // Öffentliche API: Glaggle.ready.then(...) oder Glaggle.has('voice')
