@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Glaggle Cat and Mouse</title>
+    <style>
+        :root {
+            --bg-color: #0b2e1a;
+            --text-color: #ffffff;
+            --nav-bg: #123a24;
+            --card-bg: #123a24;
+            --card-border: #4edd9d;
+            --accent: #4edd9d;
+            --danger: #FF6B6B;
+            --coin-gold: #FFD700;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Arial Rounded MT Bold', 'Nunito', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            touch-action: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .navbar {
+            display: flex; align-items: center; justify-content: space-between;
+            width: 100%; height: 65px; background-color: var(--nav-bg);
+            padding: 0 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            position: fixed; top: 0; z-index: 1000;
+        }
+        .main-content { margin-top: 85px; width: 100%; max-width: 500px; padding: 15px; text-align: center; }
+
+        #game-container {
+            position: relative; width: 100%; height: 500px;
+            background: linear-gradient(to top, #123a24, #0b2e1a);
+            border: 4px solid var(--card-border); border-radius: 20px;
+            overflow: hidden; cursor: grab;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            user-select: none;
+        }
+        #game-container:active {
+            cursor: grabbing;
+        }
+
+        /* Dekorative Mauselöcher an den Ecken */
+        .mouse-hole {
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            background: #05160c;
+            border: 2px solid #2a9c68;
+            border-radius: 50%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Spieler-Maus */
+        #player-mouse {
+            position: absolute; left: 0; top: 0;
+            width: 44px; height: 44px;
+            font-size: 34px;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 4; pointer-events: none;
+            will-change: transform;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+        }
+
+        /* Jagende Katze */
+        #enemy-cat {
+            position: absolute; left: 0; top: 0;
+            width: 54px; height: 54px;
+            font-size: 44px;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 5; pointer-events: none;
+            will-change: transform;
+            filter: drop-shadow(0 6px 10px rgba(0,0,0,0.6));
+        }
+
+        /* Sammelbarer Käse & Mausefallen */
+        .item {
+            position: absolute; left: 0; top: 0;
+            width: 38px; height: 38px;
+            font-size: 28px;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2; pointer-events: none;
+            animation: itemPop 0.25s ease-out;
+        }
+        @keyframes itemPop {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        /* Schwebendes Feedback (+1, +3, Erwischt!) */
+        .pop-text {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            font-weight: bold;
+            font-size: 20px;
+            pointer-events: none;
+            z-index: 6;
+            animation: floatUp 0.75s ease-out forwards;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+            white-space: nowrap;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translate(-50%, -20%) scale(0.9); }
+            100% { opacity: 0; transform: translate(-50%, -65px) scale(1.2); }
+        }
+
+        .score-box {
+            display: flex; justify-content: space-around; margin-bottom: 15px;
+            background: var(--nav-bg); padding: 10px; border-radius: 15px;
+            border: 1px solid var(--card-border);
+        }
+        .score-val { font-size: 14px; opacity: 0.9; }
+        .score-val b { color: var(--accent); font-size: 20px; display: block; }
+
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); color: white;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10; backdrop-filter: blur(4px); padding: 20px;
+        }
+        .btn {
+            background: var(--accent); color: #0b2e1a; border: none; padding: 12px 35px;
+            border-radius: 30px; font-weight: bold; cursor: pointer; transition: 0.2s;
+            box-shadow: 0 4px 0px #2a9c68; margin-bottom: 10px; width: 200px;
+            text-decoration: none; display: inline-block; font-size: 16px;
+        }
+        .btn:active { transform: translateY(2px); box-shadow: 0 2px 0px #2a9c68; }
+        .btn-secondary {
+            background: transparent !important; border: 2px solid var(--accent) !important;
+            box-shadow: none !important; margin-top: 5px; color: var(--accent) !important;
+            display: flex; align-items: center; justify-content: center; line-height: 1;
+        }
+        .btn-secondary:active { background: rgba(78, 221, 157, 0.1) !important; transform: scale(0.98); }
+
+        #timer-bar-wrap {
+            width: 100%; height: 10px; background: var(--nav-bg); border-radius: 10px;
+            margin-bottom: 12px; overflow: hidden; border: 1px solid var(--card-border);
+        }
+        #timer-bar { height: 100%; width: 100%; background: var(--accent); transition: width 0.2s linear; }
+
+        #coin-display {
+            position: fixed; bottom: 20px; right: 20px;
+            background: var(--nav-bg); border: 2px solid var(--accent);
+            padding: 10px 20px; border-radius: 50px;
+            display: flex; align-items: center; gap: 10px;
+            font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.3); z-index: 1000;
+        }
+        .coin-img { width: 24px; height: 24px; object-fit: contain; }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); border-color: #FFD700; }
+            100% { transform: scale(1); }
+        }
+        .pulse { animation: pulse 0.5s ease-in-out; }
+    </style>
+</head>
+<body>
+    <!-- Obere Navigationsleiste -->
+    <div class="navbar">
+        <div style="color: var(--accent); font-weight: bold;">Cat and Mouse</div>
+        <div style="font-size: 24px;">🐱🐭</div>
+    </div>
+
+    <!-- Hauptbereich -->
+    <div class="main-content">
+        <div class="score-box">
+            <div class="score-val">Käse <b id="score">0</b></div>
+            <div class="score-val">Rekord <b id="highscore">0</b></div>
+        </div>
+
+        <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+
+        <div id="game-container">
+            <!-- Dekorative Mauselöcher -->
+            <div class="mouse-hole" style="top: 14px; left: 14px;"></div>
+            <div class="mouse-hole" style="top: 14px; right: 14px;"></div>
+            <div class="mouse-hole" style="bottom: 14px; left: 14px;"></div>
+            <div class="mouse-hole" style="bottom: 14px; right: 14px;"></div>
+
+            <!-- Spieler (Maus) & Verfolger (Katze) -->
+            <div id="player-mouse">🐭</div>
+            <div id="enemy-cat">🐱</div>
+
+            <!-- Start / Game-Over Overlay -->
+            <div id="menu-overlay" class="overlay">
+                <h1 id="msg">🐭 Cat and Mouse 🐱</h1>
+                <p style="margin-bottom: 20px; font-size: 14px; opacity: 0.9; text-align: center; line-height: 1.5;">
+                    Ziehe deine <b>Maus (🐭)</b> mit dem Finger oder der Maus über das Feld!<br>
+                    Sammle <b>Käse (🧀)</b> für Punkte &amp; entkomme der <b>Katze (🐱)</b>.<br>
+                    ⚠️ Weiche Mausefallen (🪤) aus!<br><br>
+                    <span style="color: var(--accent);">Alle 10 Punkte = 1 Glaggle Coin!</span>
+                </p>
+                <button class="btn" onclick="startGame(event)">Starten</button>
+                <a href="https://glaggle.ch/gamecenter" class="btn btn-secondary">Game Center 🏠</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Glaggle Coin Anzeige -->
+    <div id="coin-display">
+        <img src="/gamecenter/coin.png" class="coin-img" alt="Coin" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22gold%22><circle cx=%2212%22 cy=%2212%22 r=%2210%22/></svg>'">
+        <span id="coin-count">0</span>
+    </div>
+
+    <!-- Musik Toggle Button -->
+    <button id="music-toggle" onclick="toggleMusic(event)" style="position: fixed; bottom: 20px; left: 20px; background: var(--nav-bg); border: 2px solid var(--accent); color: white; padding: 10px; border-radius: 50%; width: 45px; height: 45px; cursor: pointer; z-index: 1000; display: flex; align-items: center; justify-content: center; font-size: 20px;">
+        🔊
+    </button>
+
+    <script>
+        const container = document.getElementById('game-container');
+        const mouseEl = document.getElementById('player-mouse');
+        const catEl = document.getElementById('enemy-cat');
+        const menu = document.getElementById('menu-overlay');
+        const scoreEl = document.getElementById('score');
+        const highscoreEl = document.getElementById('highscore');
+        const coinEl = document.getElementById('coin-count');
+        const timerBar = document.getElementById('timer-bar');
+
+        let gameRunning = false;
+        let score = 0;
+
+        // Highscore Key exakt nach Vorgabe: spielname_highscore
+        const HS_KEY = 'catandmaus_highscore';
+        let highscore = parseInt(localStorage.getItem(HS_KEY)) || 0;
+        let coins = parseInt(localStorage.getItem('glaggleCoins')) || 0;
+        highscoreEl.innerText = highscore;
+        coinEl.innerText = coins;
+
+        // Musik Setup
+        const bgMusic = new Audio('');
+        bgMusic.loop = true;
+        bgMusic.volume = 0.3;
+        let musicActive = true;
+
+        function toggleMusic(e) {
+            if (e) e.stopPropagation();
+            const btn = document.getElementById('music-toggle');
+            if (!bgMusic.paused) {
+                bgMusic.pause();
+                btn.innerText = "🔈";
+                musicActive = false;
+            } else {
+                bgMusic.play().catch(() => console.log("Audio blockiert"));
+                btn.innerText = "🔊";
+                musicActive = true;
+            }
+        }
+
+        // Spiel-Konstanten
+        const ROUND_TIME = 60;
+        const COIN_EVERY = 10;
+        const MAX_CHEESE = 3;
+        const MAX_TRAPS = 3;
+
+        let timeLeft = ROUND_TIME;
+        let timerInterval = null;
+        let rafId = null;
+        let lastTime = 0;
+        let spawnTimer = 0;
+        let lastCoinThreshold = 0;
+        let items = [];
+
+        // Spieler-Maus & Katze Positionen
+        const mouse = { x: 200, y: 350, targetX: 200, targetY: 350, dir: 1, invuln: 0 };
+        const cat = { x: 200, y: 100, dir: 1, dashTimer: 0 };
+
+        // Zeigt kleines schwebendes Feedback (+1, +3, Autsch!)
+        function showPopText(text, xPos, yPos, color) {
+            const pop = document.createElement('div');
+            pop.className = 'pop-text';
+            pop.innerText = text;
+            pop.style.left = xPos + 'px';
+            pop.style.top = yPos + 'px';
+            pop.style.color = color;
+            container.appendChild(pop);
+            setTimeout(() => pop.remove(), 750);
+        }
+
+        // Steuerung per Finger / Mauszeiger auf dem Spielfeld
+        function updateTargetFromPointer(e) {
+            if (!gameRunning) return;
+            const rect = container.getBoundingClientRect();
+            const pad = 24;
+            const rawX = e.clientX - rect.left;
+            const rawY = e.clientY - rect.top;
+            mouse.targetX = Math.max(pad, Math.min(rect.width - pad, rawX));
+            mouse.targetY = Math.max(pad, Math.min(rect.height - pad, rawY));
+        }
+
+        container.addEventListener('pointerdown', (e) => {
+            if (!gameRunning) return;
+            e.preventDefault();
+            updateTargetFromPointer(e);
+        });
+
+        container.addEventListener('pointermove', (e) => {
+            if (!gameRunning) return;
+            e.preventDefault();
+            updateTargetFromPointer(e);
+        });
+
+        // Käse oder Mausefalle spawnen
+        function spawnItem() {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            const pad = 42;
+
+            const cheeseCount = items.filter(i => i.type === 'cheese' || i.type === 'gold_cheese').length;
+            const trapCount = items.filter(i => i.type === 'trap').length;
+
+            let type = 'cheese';
+            let emoji = '🧀';
+
+            if (cheeseCount < MAX_CHEESE && (Math.random() < 0.72 || trapCount >= MAX_TRAPS)) {
+                if (Math.random() < 0.22) {
+                    type = 'gold_cheese';
+                    emoji = '👑'; // Extra-Käse (+3 Punkte)
+                } else {
+                    type = 'cheese';
+                    emoji = '🧀'; // Normaler Käse (+1 Punkt)
+                }
+            } else if (trapCount < MAX_TRAPS) {
+                type = 'trap';
+                emoji = '🪤';
+            } else {
+                return;
+            }
+
+            // Zufällige Position mit etwas Sicherheitsabstand zur Maus
+            let x = pad + Math.random() * (w - pad * 2);
+            let y = pad + Math.random() * (h - pad * 2);
+            if (Math.hypot(x - mouse.x, y - mouse.y) < 75) {
+                x = w - x;
+                y = h - y;
+            }
+
+            const el = document.createElement('div');
+            el.className = 'item';
+            el.innerText = emoji;
+            el.style.left = (x - 19) + 'px';
+            el.style.top = (y - 19) + 'px';
+            container.appendChild(el);
+
+            items.push({
+                el,
+                type,
+                x,
+                y,
+                life: type === 'trap' ? 8 + Math.random() * 4 : 12
+            });
+        }
+
+        function removeItem(item) {
+            item.el.remove();
+            items = items.filter(i => i !== item);
+        }
+
+        function updateScore(delta) {
+            score = Math.max(0, score + delta);
+            scoreEl.innerText = score;
+
+            // Glaggle Coins vergeben (alle 10 Punkte 1 Coin)
+            const threshold = Math.floor(score / COIN_EVERY);
+            if (threshold > lastCoinThreshold) {
+                const earned = threshold - lastCoinThreshold;
+                lastCoinThreshold = threshold;
+                for (let i = 0; i < earned; i++) addCoin();
+            }
+        }
+
+        function loop(ts) {
+            if (!gameRunning) return;
+            const dt = Math.min(0.05, (ts - lastTime) / 1000);
+            lastTime = ts;
+
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            const progress = 1 - timeLeft / ROUND_TIME;
+
+            // Items spawnen & Lebensdauer prüfen
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnItem();
+                spawnTimer = Math.max(0.55, 1.15 - progress * 0.45);
+            }
+
+            for (const item of items.slice()) {
+                item.life -= dt;
+                if (item.life <= 0) {
+                    removeItem(item);
+                }
+            }
+
+            // 1. Maus bewegt sich geschmeidig Richtung Finger/Mauszeiger
+            const mdx = mouse.targetX - mouse.x;
+            const mdy = mouse.targetY - mouse.y;
+            const mDist = Math.hypot(mdx, mdy);
+            const mouseSpeed = 380;
+
+            if (mDist > 2) {
+                const step = Math.min(mDist, mouseSpeed * dt);
+                mouse.x += (mdx / mDist) * step;
+                mouse.y += (mdy / mDist) * step;
+                if (Math.abs(mdx) > 3) {
+                    mouse.dir = mdx > 0 ? -1 : 1;
+                }
+            }
+
+            if (mouse.invuln > 0) {
+                mouse.invuln -= dt;
+                mouseEl.style.opacity = Math.floor(mouse.invuln * 14) % 2 === 0 ? '0.45' : '1';
+            } else {
+                mouseEl.style.opacity = '1';
+            }
+
+            mouseEl.style.transform = `translate(${mouse.x - 22}px, ${mouse.y - 22}px) scaleX(${mouse.dir})`;
+
+            // 2. Katze jagt die Maus (wird im Verlauf der 60 Sekunden schneller!)
+            const cdx = mouse.x - cat.x;
+            const cdy = mouse.y - cat.y;
+            const cDist = Math.hypot(cdx, cdy);
+
+            // Katze macht gelegentlich einen kleinen Sprung-Sprint
+            cat.dashTimer -= dt;
+            let dashBoost = 1.0;
+            if (cat.dashTimer <= 0 && cDist > 90 && cDist < 220 && Math.random() < 0.02) {
+                cat.dashTimer = 0.45;
+                catEl.innerText = '😾';
+                setTimeout(() => { if (gameRunning) catEl.innerText = '🐱'; }, 500);
+            }
+            if (cat.dashTimer > 0) dashBoost = 1.45;
+
+            const catSpeed = (145 + progress * 95) * dashBoost;
+            if (cDist > 1) {
+                cat.x += (cdx / cDist) * catSpeed * dt;
+                cat.y += (cdy / cDist) * catSpeed * dt;
+                if (Math.abs(cdx) > 3) {
+                    cat.dir = cdx > 0 ? -1 : 1;
+                }
+            }
+
+            // Katze innerhalb der Spielfeldgrenzen halten
+            cat.x = Math.max(28, Math.min(w - 28, cat.x));
+            cat.y = Math.max(28, Math.min(h - 28, cat.y));
+            catEl.style.transform = `translate(${cat.x - 27}px, ${cat.y - 27}px) scaleX(${cat.dir})`;
+
+            // 3. Kollision mit Käse oder Mausefallen prüfen
+            for (const item of items.slice()) {
+                if (Math.hypot(mouse.x - item.x, mouse.y - item.y) < 32) {
+                    if (item.type === 'cheese') {
+                        updateScore(1);
+                        showPopText('+1 🧀', item.x, item.y, '#4edd9d');
+                        removeItem(item);
+                    } else if (item.type === 'gold_cheese') {
+                        updateScore(3);
+                        showPopText('+3 👑', item.x, item.y, '#FFD700');
+                        removeItem(item);
+                    } else if (item.type === 'trap') {
+                        updateScore(-2);
+                        showPopText('-2 🪤', item.x, item.y, '#FF6B6B');
+                        removeItem(item);
+                    }
+                }
+            }
+
+            // 4. Hat die Katze die Maus erwischt?
+            if (cDist < 34 && mouse.invuln <= 0) {
+                endGame(true);
+                return;
+            }
+
+            rafId = requestAnimationFrame(loop);
+        }
+
+        function addCoin() {
+            coins++;
+            localStorage.setItem('glaggleCoins', coins);
+            coinEl.innerText = coins;
+            const coinBox = document.getElementById('coin-display');
+            coinBox.classList.remove('pulse');
+            void coinBox.offsetWidth;
+            coinBox.classList.add('pulse');
+        }
+
+        function startGame(e) {
+            if (e) e.stopPropagation();
+
+            if (musicActive) {
+                bgMusic.currentTime = 0;
+                bgMusic.play().catch(() => console.log("Audio braucht Nutzerinteraktion..."));
+            }
+
+            items.forEach(i => i.el.remove());
+            items = [];
+            score = 0;
+            lastCoinThreshold = 0;
+            scoreEl.innerText = score;
+            timeLeft = ROUND_TIME;
+            timerBar.style.width = '100%';
+
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+
+            // Maus startet unten, Katze startet oben
+            mouse.x = w / 2;
+            mouse.y = h * 0.72;
+            mouse.targetX = mouse.x;
+            mouse.targetY = mouse.y;
+            mouse.invuln = 1.0; // 1 Sekunde Startschutz
+
+            cat.x = w / 2;
+            cat.y = h * 0.2;
+            cat.dashTimer = 0;
+            catEl.innerText = '🐱';
+
+            spawnTimer = 0.2;
+            gameRunning = true;
+            menu.style.display = "none";
+
+            // Sofort ersten Käse platzieren
+            spawnItem();
+            spawnItem();
+
+            lastTime = performance.now();
+            rafId = requestAnimationFrame(loop);
+
+            timerInterval = setInterval(() => {
+                timeLeft -= 0.1;
+                timerBar.style.width = Math.max(0, (timeLeft / ROUND_TIME) * 100) + '%';
+                if (timeLeft <= 0) endGame(false);
+            }, 100);
+        }
+
+        function endGame(caughtByCat = false) {
+            gameRunning = false;
+            clearInterval(timerInterval);
+            cancelAnimationFrame(rafId);
+            items.forEach(i => i.el.remove());
+            items = [];
+            mouseEl.style.opacity = '1';
+
+            const reasonTitle = caughtByCat ? "🙀 DIE KATZE HAT DICH!" : "⏱️ ZEIT UM!";
+
+            if (score > highscore) {
+                highscore = score;
+                localStorage.setItem(HS_KEY, highscore);
+                highscoreEl.innerText = highscore;
+                document.getElementById('msg').innerHTML = reasonTitle + "<br>🏆 NEUER REKORD!<br><span style='color:var(--accent)'>" + score + " Punkte</span>";
+            } else {
+                document.getElementById('msg').innerHTML = reasonTitle + "<br>Punkte: " + score;
+            }
+            menu.style.display = "flex";
+        }
+    </script>
+</body>
+</html>
