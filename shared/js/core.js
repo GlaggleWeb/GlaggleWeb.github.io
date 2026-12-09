@@ -1,9 +1,3 @@
-const client = new Appwrite.Client()
-        .setEndpoint('https://cloud.appwrite.io/v1')
-        .setProject('69fb638a002b7d03d829');
-
-    const account = new Appwrite.Account(client);
-
 window.toggleMenu = function () {
     document.getElementById('sidebar')?.classList.toggle('active');
     document.getElementById('overlay')?.classList.toggle('active');
