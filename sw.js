@@ -22,8 +22,9 @@ self.addEventListener('fetch', e => {
     return;
 }
     const cacheable = url.origin === location.origin &&
-        (url.pathname.startsWith('/shared/') || url.pathname === '/account/glaggle-avatar.js') &&
-        !url.pathname.endsWith('version.json');
+    (url.pathname.startsWith('/shared/') ||
+     url.pathname.startsWith('/files/audio/') ||           // ← neu
+    !url.pathname.endsWith('version.json');
     if (!cacheable) return;
 
     e.respondWith((async () => {
