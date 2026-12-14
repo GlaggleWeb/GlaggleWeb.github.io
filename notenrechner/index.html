@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="de-CH">
+<html lang="de">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f6fb">
-  <meta name="description" content="Berechne deine Schweizer Note aus der maximalen und erreichten Punktzahl.">
-  <title>Notenrechner Schweiz</title>
+  <meta name="description" content="Berechne deine Note aus maximaler und erreichter Punktzahl.">
+  <title>Notenrechner</title>
+
   <style>
     :root {
       color-scheme: light;
@@ -14,20 +15,18 @@
       --line: #e4e9f2;
       --blue: #4169e1;
       --blue-dark: #3154c8;
-      --blue-pale: #edf2ff;
-      --green: #16835d;
       --red: #bd3b4b;
       --shadow: 0 24px 70px rgba(34, 52, 94, .12);
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       min-height: 100vh;
       margin: 0;
-      padding: 48px 20px;
-      display: grid;
-      place-items: center;
+      padding: 100px 20px 48px;
       background:
         radial-gradient(ellipse at 12% 8%, rgba(128, 161, 255, .18), transparent 34%),
         radial-gradient(ellipse at 88% 90%, rgba(94, 211, 176, .13), transparent 30%),
@@ -36,7 +35,10 @@
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
-    .page { width: min(100%, 560px); }
+    .page {
+      width: min(100%, 560px);
+      margin: 0 auto;
+    }
 
     .brand {
       display: flex;
@@ -46,7 +48,6 @@
       color: #53617b;
       font-size: .9rem;
       font-weight: 650;
-      letter-spacing: .02em;
     }
 
     .brand-mark {
@@ -65,16 +66,15 @@
       overflow: hidden;
       border: 1px solid rgba(222, 229, 241, .9);
       border-radius: 24px;
-      background: rgba(255, 255, 255, .96);
+      background: rgba(255, 255, 255, .97);
       box-shadow: var(--shadow);
     }
 
-    .intro { padding: 34px 36px 25px; }
+    .intro {
+      padding: 34px 36px 25px;
+    }
 
     .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
       margin-bottom: 12px;
       color: var(--blue-dark);
       font-size: .75rem;
@@ -83,21 +83,28 @@
       text-transform: uppercase;
     }
 
-    .eyebrow::before {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #5d82f0;
-      content: "";
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 5vw, 2.25rem);
+      letter-spacing: -.045em;
     }
 
-    h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.25rem); letter-spacing: -.045em; }
-    .subtitle { margin: 10px 0 0; color: var(--muted); line-height: 1.6; }
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
 
-    .form-area { padding: 8px 36px 30px; }
-    .field { margin-top: 20px; }
+    .form-area {
+      padding: 8px 36px 30px;
+    }
 
-    .field label, .field-title {
+    .field {
+      margin-top: 20px;
+    }
+
+    .field label,
+    .field-title {
       display: block;
       margin-bottom: 9px;
       color: #34425d;
@@ -105,12 +112,14 @@
       font-weight: 700;
     }
 
-    .input-wrap { position: relative; }
+    .input-wrap {
+      position: relative;
+    }
 
     input[type="number"] {
       width: 100%;
       height: 54px;
-      padding: 0 66px 0 16px;
+      padding: 0 78px 0 16px;
       border: 1px solid #dce3ef;
       border-radius: 12px;
       outline: none;
@@ -122,10 +131,9 @@
       transition: border-color .15s, box-shadow .15s;
     }
 
-    input[type="number"]:focus, input[type="range"]:focus-visible, input[type="checkbox"]:focus-visible + .toggle-ui {
+    input[type="number"]:focus {
       border-color: var(--blue);
       box-shadow: 0 0 0 4px rgba(65, 105, 225, .13);
-      outline: none;
     }
 
     .unit {
@@ -138,12 +146,20 @@
       pointer-events: none;
     }
 
-    .hint { margin: 7px 0 0; color: #8390a6; font-size: .8rem; }
-    .error { min-height: 1.2em; margin: 7px 0 0; color: var(--red); font-size: .82rem; }
+    .error {
+      min-height: 1.2em;
+      margin: 7px 0 0;
+      color: var(--red);
+      font-size: .82rem;
+    }
 
-    .divider { height: 1px; margin: 25px 0 23px; background: var(--line); }
+    .divider {
+      height: 1px;
+      margin: 25px 0 23px;
+      background: var(--line);
+    }
 
-    .toggle-row {
+    .system-toggle {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -155,69 +171,171 @@
       cursor: pointer;
     }
 
-    .toggle-copy strong { display: block; font-size: .9rem; }
-    .toggle-copy small { display: block; margin-top: 4px; color: var(--muted); font-size: .78rem; line-height: 1.4; }
-    .toggle-ui { position: relative; flex: 0 0 44px; width: 44px; height: 25px; border-radius: 20px; background: #cbd3e1; transition: background .2s; }
-    .toggle-ui::after { position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0002; content: ""; transition: transform .2s; }
-    input[type="checkbox"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-    input[type="checkbox"]:checked + .toggle-ui { background: var(--blue); }
-    input[type="checkbox"]:checked + .toggle-ui::after { transform: translateX(19px); }
-    input[type="checkbox"]:focus-visible + .toggle-ui { outline: 3px solid rgba(65, 105, 225, .3); outline-offset: 3px; }
+    .toggle-copy strong {
+      display: block;
+      font-size: .9rem;
+    }
 
-    .german-panel { margin-top: 14px; padding: 18px 17px 15px; border-radius: 14px; background: var(--blue-pale); }
-    .german-panel[hidden] { display: none; }
-    .range-heading { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 11px; color: #34425d; font-size: .85rem; font-weight: 700; }
-    .range-value { color: var(--blue-dark); font-variant-numeric: tabular-nums; }
+    .toggle-copy small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: .78rem;
+      line-height: 1.4;
+    }
 
-    input[type="range"] { display: block; width: 100%; height: 24px; margin: 0; accent-color: var(--blue); cursor: pointer; }
-    .range-ends { display: flex; justify-content: space-between; margin-top: 3px; color: #71809a; font-size: .75rem; }
+    .switch {
+      position: relative;
+      flex: 0 0 44px;
+      width: 44px;
+      height: 25px;
+      border-radius: 20px;
+      background: #cbd3e1;
+      transition: background .2s;
+    }
+
+    .switch::after {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 1px 3px #0002;
+      content: "";
+      transition: transform .2s;
+    }
+
+    #german-system {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    #german-system:checked + .switch {
+      background: var(--blue);
+    }
+
+    #german-system:checked + .switch::after {
+      transform: translateX(19px);
+    }
+
+    #german-system:focus-visible + .switch {
+      outline: 3px solid rgba(65, 105, 225, .3);
+      outline-offset: 3px;
+    }
 
     .result {
       padding: 25px 36px 30px;
-      background: linear-gradient(135deg, #f8faff, #f1f5ff);
       border-top: 1px solid #e8edf7;
+      background: linear-gradient(135deg, #f8faff, #f1f5ff);
       text-align: center;
     }
 
-    .result-label { margin: 0; color: #68758d; font-size: .82rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-    .grade-line { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 4px 0 0; color: var(--blue-dark); font-size: clamp(4rem, 16vw, 5.2rem); font-weight: 780; letter-spacing: -.075em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-    .grade-line small { color: #8290a8; font-size: 1.1rem; font-weight: 600; letter-spacing: 0; }
-    .result-detail { min-height: 1.4em; margin: 6px 0 0; color: #64728a; font-size: .9rem; }
-    .result-detail strong { color: var(--ink); }
-    .scale-note { margin: 17px 0 0; color: #8490a4; font-size: .75rem; line-height: 1.5; }
+    .result-label {
+      margin: 0;
+      color: #68758d;
+      font-size: .82rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .grade-line {
+      margin: 4px 0 0;
+      color: var(--blue-dark);
+      font-size: clamp(4rem, 16vw, 5.2rem);
+      font-weight: 780;
+      letter-spacing: -.075em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grade-line small {
+      color: #8290a8;
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+
+    .result-detail {
+      min-height: 1.4em;
+      margin: 8px 0 0;
+      color: #64728a;
+      font-size: .9rem;
+      line-height: 1.5;
+    }
+
+    .scale-note {
+      margin: 17px 0 0;
+      color: #8490a4;
+      font-size: .75rem;
+      line-height: 1.5;
+    }
 
     @media (max-width: 520px) {
-      body { padding: 28px 14px; }
-      .intro { padding: 27px 23px 20px; }
-      .form-area { padding: 4px 23px 24px; }
-      .result { padding: 23px 23px 25px; }
-      .card { border-radius: 20px; }
+      body {
+        padding: 88px 14px 32px;
+      }
+
+      .intro {
+        padding: 27px 23px 20px;
+      }
+
+      .form-area {
+        padding: 4px 23px 24px;
+      }
+
+      .result {
+        padding: 23px 23px 25px;
+      }
+
+      .card {
+        border-radius: 20px;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      *,
+      *::before,
+      *::after {
+        transition-duration: .01ms !important;
+      }
     }
   </style>
 </head>
 <body>
   <main class="page">
-    <div class="brand" aria-label="Notenrechner">
+    <div class="brand">
       <span class="brand-mark" aria-hidden="true">N</span>
       <span>Dein Lern-Tool</span>
     </div>
 
     <section class="card" aria-labelledby="page-title">
       <header class="intro">
-        <div class="eyebrow">Schweizer Notensystem</div>
+        <div class="eyebrow" id="system-name">Schweizer Notensystem</div>
         <h1 id="page-title">Notenrechner</h1>
-        <p class="subtitle">Gib die maximale und deine erreichte Punktzahl ein – deine Note wird sofort berechnet.</p>
+        <p class="subtitle">
+          Gib die maximale und deine erreichte Punktzahl ein – deine Note wird sofort berechnet.
+        </p>
       </header>
 
       <div class="form-area">
         <div class="field">
           <label for="max-points">Maximal erreichbare Punktzahl</label>
           <div class="input-wrap">
-            <input id="max-points" type="number" min="0.1" step="any" value="100" inputmode="decimal" aria-describedby="max-error">
+            <input
+              id="max-points"
+              type="number"
+              min="0"
+              step="any"
+              inputmode="decimal"
+              aria-describedby="max-error"
+            >
             <span class="unit">Punkte</span>
           </div>
           <p class="error" id="max-error" aria-live="polite"></p>
@@ -226,7 +344,14 @@
         <div class="field">
           <label for="earned-points">Erreichte Punktzahl</label>
           <div class="input-wrap">
-            <input id="earned-points" type="number" min="0" step="any" value="75" inputmode="decimal" aria-describedby="earned-error">
+            <input
+              id="earned-points"
+              type="number"
+              min="0"
+              step="any"
+              inputmode="decimal"
+              aria-describedby="earned-error"
+            >
             <span class="unit">Punkte</span>
           </div>
           <p class="error" id="earned-error" aria-live="polite"></p>
@@ -234,100 +359,113 @@
 
         <div class="divider"></div>
 
-        <label class="toggle-row" for="german-toggle">
+        <label class="system-toggle" for="german-system">
           <span class="toggle-copy">
-            <strong>Deutsch zusätzlich berechnen</strong>
-            <small>Aktiviere einen Regler für deine Deutsch-Punkte.</small>
+            <strong>Deutsches Notensystem verwenden</strong>
+            <small>Deutschland: Note 1 ist am besten, Note 6 am schlechtesten.</small>
           </span>
-          <input id="german-toggle" type="checkbox" aria-controls="german-panel" aria-expanded="false">
-          <span class="toggle-ui" aria-hidden="true"></span>
+          <input id="german-system" type="checkbox">
+          <span class="switch" aria-hidden="true"></span>
         </label>
-
-        <div class="german-panel" id="german-panel" hidden>
-          <div class="range-heading">
-            <label for="german-points">Erreichte Punkte in Deutsch</label>
-            <output class="range-value" id="german-points-value" for="german-points">70</output>
-          </div>
-          <input id="german-points" type="range" min="0" max="100" step="0.1" value="70" aria-describedby="german-range-ends">
-          <div class="range-ends" id="german-range-ends"><span>0 Punkte</span><span id="german-max-label">100 Punkte</span></div>
-        </div>
       </div>
 
-      <section class="result" aria-live="polite" aria-atomic="true" aria-labelledby="result-label">
+      <section class="result" aria-live="polite" aria-atomic="true">
         <p class="result-label" id="result-label">Deine Schweizer Note</p>
-        <p class="grade-line"><span id="grade">4.8</span><small>/ 6</small></p>
-        <p class="result-detail" id="result-detail">Du hast <strong>75 %</strong> der Punkte erreicht.</p>
-        <p class="result-detail" id="german-result" hidden></p>
-        <p class="scale-note">Berechnung: 1 + 5 × (erreichte Punkte ÷ maximale Punkte). Die Note wird auf eine Dezimalstelle gerundet.</p>
+        <p class="grade-line"><span id="grade">–</span><small>/ 6</small></p>
+        <p class="result-detail" id="result-detail">Gib beide Punktzahlen ein, um deine Note zu sehen.</p>
+        <p class="scale-note" id="scale-note">
+          Schweizer Formel: 1 + 5 × (erreichte Punkte ÷ maximale Punkte).
+        </p>
       </section>
     </section>
   </main>
 
   <script>
-    const maxInput = document.getElementById('max-points');
-    const earnedInput = document.getElementById('earned-points');
-    const maxError = document.getElementById('max-error');
-    const earnedError = document.getElementById('earned-error');
-    const gradeOutput = document.getElementById('grade');
-    const resultDetail = document.getElementById('result-detail');
-    const germanToggle = document.getElementById('german-toggle');
-    const germanPanel = document.getElementById('german-panel');
-    const germanSlider = document.getElementById('german-points');
-    const germanValue = document.getElementById('german-points-value');
-    const germanMaxLabel = document.getElementById('german-max-label');
-    const germanResult = document.getElementById('german-result');
+    const maxInput = document.getElementById("max-points");
+    const earnedInput = document.getElementById("earned-points");
+    const maxError = document.getElementById("max-error");
+    const earnedError = document.getElementById("earned-error");
+    const germanToggle = document.getElementById("german-system");
+    const gradeOutput = document.getElementById("grade");
+    const resultLabel = document.getElementById("result-label");
+    const resultDetail = document.getElementById("result-detail");
+    const scaleNote = document.getElementById("scale-note");
+    const systemName = document.getElementById("system-name");
 
-    const format = (value) => new Intl.NumberFormat('de-CH', { maximumFractionDigits: 2 }).format(value);
-    const gradeFor = (points, maximum) => 1 + 5 * (points / maximum);
+    function format(value, germanSystem) {
+      return new Intl.NumberFormat(germanSystem ? "de-DE" : "de-CH", {
+        maximumFractionDigits: 2
+      }).format(value);
+    }
 
     function updateCalculator() {
       const maximum = maxInput.valueAsNumber;
       const earned = earnedInput.valueAsNumber;
+      const germanSystem = germanToggle.checked;
+
       const validMaximum = Number.isFinite(maximum) && maximum > 0;
       const validEarned = Number.isFinite(earned) && earned >= 0;
+      const tooManyPoints = validMaximum && validEarned && earned > maximum;
 
-      maxError.textContent = validMaximum ? '' : 'Bitte gib eine maximale Punktzahl grösser als 0 ein.';
-      maxInput.setAttribute('aria-invalid', String(!validMaximum));
-      earnedError.textContent = !validEarned
-        ? 'Bitte gib eine gültige erreichte Punktzahl ein.'
-        : validMaximum && earned > maximum
-          ? 'Die erreichte Punktzahl darf nicht grösser als das Maximum sein.'
-          : '';
-      earnedInput.setAttribute('aria-invalid', String(!validEarned || (validMaximum && earned > maximum)));
+      maxError.textContent =
+        maxInput.value !== "" && !validMaximum
+          ? "Die maximale Punktzahl muss grösser als 0 sein."
+          : "";
 
-      if (!validMaximum || !validEarned || earned > maximum) {
-        gradeOutput.textContent = '–';
-        resultDetail.textContent = 'Prüfe deine Eingaben, um die Note zu berechnen.';
+      earnedError.textContent =
+        earnedInput.value !== "" && !validEarned
+          ? "Bitte gib eine gültige erreichte Punktzahl ein."
+          : tooManyPoints
+            ? "Die erreichte Punktzahl darf nicht grösser als das Maximum sein."
+            : "";
+
+      maxInput.setAttribute(
+        "aria-invalid",
+        String(maxInput.value !== "" && !validMaximum)
+      );
+      earnedInput.setAttribute(
+        "aria-invalid",
+        String(earnedInput.value !== "" && (!validEarned || tooManyPoints))
+      );
+
+      if (germanSystem) {
+        systemName.textContent = "Deutsches Notensystem";
+        resultLabel.textContent = "Deine deutsche Note";
+        scaleNote.textContent =
+          "Lineare Orientierung: 6 − 5 × (erreichte Punkte ÷ maximale Punkte). Der genaue Notenschlüssel kann je nach Schule abweichen.";
       } else {
-        const percentage = (earned / maximum) * 100;
-        gradeOutput.textContent = format(Math.round(gradeFor(earned, maximum) * 10) / 10);
-        resultDetail.innerHTML = `Du hast <strong>${format(percentage)} %</strong> der Punkte erreicht.`;
+        systemName.textContent = "Schweizer Notensystem";
+        resultLabel.textContent = "Deine Schweizer Note";
+        scaleNote.textContent =
+          "Schweizer Formel: 1 + 5 × (erreichte Punkte ÷ maximale Punkte).";
       }
 
-      const sliderMaximum = validMaximum ? maximum : 100;
-      germanSlider.max = String(sliderMaximum);
-      germanSlider.step = String(sliderMaximum < 1 ? sliderMaximum / 10 : 0.1);
-      germanSlider.value = String(Math.min(germanSlider.valueAsNumber || 0, sliderMaximum));
-      germanValue.textContent = `${format(germanSlider.valueAsNumber)} Punkte`;
-      germanMaxLabel.textContent = `${format(sliderMaximum)} Punkte`;
-
-      const germanEnabled = germanToggle.checked;
-      germanPanel.hidden = !germanEnabled;
-      germanToggle.setAttribute('aria-expanded', String(germanEnabled));
-      germanResult.hidden = !germanEnabled;
-      if (germanEnabled && validMaximum) {
-        const germanGrade = gradeFor(germanSlider.valueAsNumber, maximum);
-        germanResult.innerHTML = `Deutsch: Note <strong>${format(Math.round(germanGrade * 10) / 10)} / 6</strong> bei ${format(germanSlider.valueAsNumber)} von ${format(maximum)} Punkten.`;
-      } else if (germanEnabled) {
-        germanResult.textContent = 'Gib zuerst eine gültige maximale Punktzahl ein.';
+      if (!validMaximum || !validEarned || tooManyPoints) {
+        gradeOutput.textContent = "–";
+        resultDetail.textContent =
+          maxInput.value === "" || earnedInput.value === ""
+            ? "Gib beide Punktzahlen ein, um deine Note zu sehen."
+            : "Prüfe deine Eingaben, um die Note zu berechnen.";
+        return;
       }
+
+      const percentage = (earned / maximum) * 100;
+      const grade = germanSystem
+        ? 6 - 5 * (earned / maximum)
+        : 1 + 5 * (earned / maximum);
+
+      gradeOutput.textContent = format(grade, germanSystem);
+      resultDetail.textContent =
+        `${format(earned, germanSystem)} von ${format(maximum, germanSystem)} Punkten ` +
+        `(${format(percentage, germanSystem)} %).`;
     }
 
-    maxInput.addEventListener('input', updateCalculator);
-    earnedInput.addEventListener('input', updateCalculator);
-    germanSlider.addEventListener('input', updateCalculator);
-    germanToggle.addEventListener('change', updateCalculator);
+    maxInput.addEventListener("input", updateCalculator);
+    earnedInput.addEventListener("input", updateCalculator);
+    germanToggle.addEventListener("change", updateCalculator);
     updateCalculator();
   </script>
+
+  <script src="/shared/shared.js" data-features="navbar,design,voice"></script>
 </body>
 </html>
