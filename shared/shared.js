@@ -46,13 +46,11 @@
             deps: [],
             html: [['components/core.html', 'body', 'afterbegin']],          // Preloader, Hintergrund, Back-to-Top
             css:  ['css/base.css'],
-            js:   ['https://cdn.jsdelivr.net/npm/appwrite@13.0.1', 'js/core.js']
         },
         navbar: {
             deps: ['core'],
             html: [['components/navbar.html', 'body', 'beforeend']],         // Navbar, Sidebar, Overlay
             css:  ['css/navbar.css'],
-            js:   ['/account/glaggle-avatar.js', 'js/auth.js']
         },
         design: {
             deps: ['navbar', 'smart-mouse'],   // Maus-Button sitzt im Design-Panel
