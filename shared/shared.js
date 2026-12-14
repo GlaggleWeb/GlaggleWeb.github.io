@@ -46,6 +46,7 @@
             deps: [],
             html: [['components/core.html', 'body', 'afterbegin']],          // Preloader, Hintergrund, Back-to-Top
             css:  ['css/base.css'],
+           js:  ['js/core.js']
         },
         navbar: {
             deps: ['core'],
