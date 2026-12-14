@@ -1,29 +1,13 @@
-
 const spotlightImages = [
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_nbuiju",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_cljpxj",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_dgzyiw.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_w4sqni.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_qljo0d.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_jcetoc.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_ahnzth.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_h4yutr.png",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_rlyfgz.png",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_wvjbqf.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_ethrh9.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_mzwf9r.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_jzcflm.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_vehyus.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_yojntw.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_gqsslr.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_kfrajj.jpg",
-    "https://res.cloudinary.com/dcvdvvbnj/image/upload/image_akjjqf.jpg"
+    "/files/images/11703009-lake-4161603_1280.jpg",
+    "/files/images/berger-team-starfish-74535_1280.jpg",
+    "/files/images/ignartonosbg-bengal-tiger-8013012_1280.jpg",
+    "/files/images/iupac-honey-bee-8320764_1280.jpg",
+    "/files/images/pixamio-bunny-6187026_1280.jpg",
 ];
 
-const stripExt = u => u.replace(/\.(jpe?g|png|webp)$/i, '');
-const cld = (u, t) => stripExt(u).replace('/image/upload/', `/image/upload/${t}/`);
-const thumbUrl = u => cld(u, 'w_400,q_auto,f_auto');
-const bgUrl    = u => cld(u, 'w_1920,q_auto,f_auto');
+const thumbUrl = u => u;   // Vorschau benutzt direkt die lokale Datei
+const bgUrl    = u => u;   // Hintergrund auch direkt die lokale Datei
 
 let bgInterval = null;
 let currentIndex = Math.floor(Math.random() * spotlightImages.length);
