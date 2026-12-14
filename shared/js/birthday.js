@@ -76,25 +76,16 @@ function fireConfetti(bigBurst = false) {
             console.warn('[Glaggle Birthday] Klick konnte nicht gespeichert werden:', err);
         }
     }
-
     // --- Ablaufsteuerung ---
     // 1. Zähler im Hintergrund laden
     fetchGlobalCount();
 
-    // 2. Direkt beim Laden Konfetti starten
-    fireConfetti(true);
-    setTimeout(() => fireConfetti(true), 800); // Zweite Welle nach 0.8s
+    // 2. Overlay sofort verstecken & Flicker unten anzeigen
+    overlay.classList.add('is-hidden');
+    flickerBtn.classList.add('is-visible');
+    setTimeout(() => overlay.remove(), 700);
 
-    // 3. Nach 3 Sekunden Overlay ausblenden & Flicker unten anzeigen
-    setTimeout(() => {
-        overlay.classList.add('is-hidden');
-        flickerBtn.classList.add('is-visible');
-
-        // Overlay nach Ausblend-Animation komplett aus dem DOM entfernen
-        setTimeout(() => overlay.remove(), 700);
-    }, 3000);
-
-    // 4. Klick-Event für den dauerhaften Flicker unten
+    // 3. Klick-Event für den Flicker unten
     flickerBtn.addEventListener('click', () => {
         fireConfetti(false);
         incrementGlobalCount();
