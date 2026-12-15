@@ -225,7 +225,7 @@
         
         <label style="font-size:12px; font-weight:bold;">KI-MODELL</label>
         <select id="model-select">
-            <optgroup label="GPT">
+            <optgroup label="Mistral">
                 <option value="@cf/mistral/mistral-7b-instruct-v0.2-lora" selected>Mistral Instruct</option>
             </optgroup>
         </select>
@@ -405,7 +405,7 @@ async function antwortSenden() {
     chatWindow.scrollTop = chatWindow.scrollHeight;
 
 try {
-        const res = await fetch("shiny-credit-811f.rhpjmf7t2s.workers.dev", {
+        const res = await fetch("https://shiny-credit-811f.rhpjmf7t2s.workers.dev", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
