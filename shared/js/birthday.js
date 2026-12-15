@@ -1,40 +1,31 @@
 (function () {
     'use strict';
 
-    // 1. SUPABASE KONFIGURATION EINTRAGEN
+    // 1. SUPABASE KONFIGURATION
     const SUPABASE_URL = 'https://khainlzhocznvhysnabu.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_XG2m5idpwwRRCQQa-ESkIw_6Sq_mC22';
-
 
     const flickerBtn = document.getElementById('glaggle-bday-flicker');
     const countEl = document.getElementById('glaggle-bday-count');
 
-    if (!overlay || !flickerBtn) return;
+    // Nur noch der Button ist Pflicht – kein Overlay mehr nötig
+    if (!flickerBtn || !countEl) {
+        console.warn('[Glaggle Birthday] Flicker-Button oder Zähler nicht im DOM gefunden.');
+        return;
+    }
 
-const GLAGGLE_COLORS = ['#70C4F7', '#2E94D1', '#4285F4', '#34A853', '#FBBC05', '#EA4335', '#FF6D00'];
+    const GLAGGLE_COLORS = ['#70C4F7', '#2E94D1', '#4285F4', '#34A853', '#FBBC05', '#EA4335', '#FF6D00'];
 
-function fireConfetti(bigBurst = false) {
-    if (typeof confetti !== 'function') return;
-
-    const base = {
-        colors: GLAGGLE_COLORS,
-        zIndex: 100002,
-        spread: 70
-    };
-
-    if (bigBurst) {
-        confetti({ ...base, particleCount: 70, angle: 60, origin: { x: 0.12, y: 0.7 } });
-        confetti({ ...base, particleCount: 95, angle: 90, origin: { x: 0.5, y: 0.6 } });
-        confetti({ ...base, particleCount: 70, angle: 120, origin: { x: 0.88, y: 0.7 } });
-    } else {
+    function fireConfetti() {
+        if (typeof confetti !== 'function') return;
         confetti({
-            ...base,
+            colors: GLAGGLE_COLORS,
+            zIndex: 100002,
             particleCount: 45,
             spread: 60,
             origin: { x: 0.5, y: 0.92 }
         });
     }
-}
 
     // --- Supabase REST Helfer (kein extra SDK nötig) ---
     async function fetchGlobalCount() {
@@ -55,7 +46,7 @@ function fireConfetti(bigBurst = false) {
     }
 
     async function incrementGlobalCount() {
-        // Optimistisches UI-Update (fühlt sich sofort reaktiv an)
+        // Optimistisches UI-Update
         const current = parseInt(countEl.textContent.replace(/\D/g, ''), 10) || 0;
         countEl.textContent = (current + 1).toLocaleString('de-DE');
 
@@ -76,18 +67,17 @@ function fireConfetti(bigBurst = false) {
             console.warn('[Glaggle Birthday] Klick konnte nicht gespeichert werden:', err);
         }
     }
+
     // --- Ablaufsteuerung ---
     // 1. Zähler im Hintergrund laden
     fetchGlobalCount();
 
-    // 2. Overlay sofort verstecken & Flicker unten anzeigen
-    overlay.classList.add('is-hidden');
+    // 2. Button sichtbar machen (falls dein CSS ihn standardmäßig versteckt)
     flickerBtn.classList.add('is-visible');
-    setTimeout(() => overlay.remove(), 700);
 
-    // 3. Klick-Event für den Flicker unten
+    // 3. Klick-Event
     flickerBtn.addEventListener('click', () => {
-        fireConfetti(false);
+        fireConfetti();
         incrementGlobalCount();
     });
 })();
