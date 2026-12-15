@@ -234,25 +234,23 @@
             <label for="soul-select" style="font-family: sans-serif; font-size: 12px; font-weight: bold; color: #555; display: block; margin-bottom: 5px;">
                 KI-STIL
             </label>
-            <select id="soul-select">
-                <option value="standard">Standard Glame (Empfohlen)</option>
-                <optgroup label="KI-Klassiker">
-                    <option value="chatgpt_style">ChatGPT ✨</option>
-                    <option value="gemini_style">Google Gemini 🎓</option>
-                    <option value="claude_style">Claude 🌿</option>
-                </optgroup>
-                <optgroup label="Spezialisten">
-                    <option value="deepseek_style">DeepSeek 🤖</option>
-                    <option value="perplexity_style">Perplexity 🔍</option>
-                </optgroup>
-                <optgroup label="Glame Charaktere">
-                    <option value="grok_style">Frechdachs 😜</option>
-                    <option value="pi_style">Überblick 😊</option>
-                    <option value="hacker">Hacker 💻</option>
-                    <option value="glagglef_style">Glaggle Fan😵‍💫</option>
-                    <option value="philo_style">Philosoph👴</option>
-                </optgroup>
-            </select>
+         <select id="soul-select">
+    <option value="standard">Standard Glame (Empfohlen)</option>
+    <optgroup label="Schreibstile">
+        <option value="strukturiert">Strukturiert & Direkt ✨</option>
+        <option value="mentor">Ausführlicher Mentor 🎓</option>
+        <option value="praezise">Ruhig & Präzise 🌿</option>
+        <option value="analytisch">Rein Analytisch 🤖</option>
+        <option value="faktenbasiert">Faktenbasiert & Kompakt 🔍</option>
+    </optgroup>
+    <optgroup label="Glame Charaktere">
+        <option value="frechdachs">Frechdachs 😜</option>
+        <option value="ueberblick">Locker & Persönlich 😊</option>
+        <option value="hacker">Hacker 💻</option>
+        <option value="glaggle_fan">Glaggle Fan 😵‍💫</option>
+        <option value="philosoph">Philosoph 👴</option>
+    </optgroup>
+</select>
         </div>
 
         <label style="font-size:12px; font-weight:bold; display:block; margin-top:10px;">DESIGN</label>
@@ -408,7 +406,7 @@ async function antwortSenden() {
     chatWindow.scrollTop = chatWindow.scrollHeight;
 
 try {
-        const res = await fetch("https://DEIN-WORKER.DEINE-SUBDOMAIN.workers.dev", {
+        const res = await fetch("shiny-credit-811f.rhpjmf7t2s.workers.dev", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
