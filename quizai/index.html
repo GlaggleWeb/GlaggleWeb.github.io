@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Glaggle Quiz Studio Pro</title>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="/shared/shared.js" data-features="navbar,design,voice,smart-mouse" data-version="1"></script>
+    <script src="/shared/shared.js" data-features="navbar,design,voice,smart-mouse" data-version="1"></script>
 
     <style>
         :root {
@@ -19,21 +19,21 @@
         }
 
         body {
-    background: var(--bg-color);
-    color: var(--text-color);
-    font-family: 'Segoe UI', sans-serif;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-padding: 20px;
-    padding-top: calc(var(--navbar-height, 80px) + 20px);
-}
-       .container {
-    width: 100%;
-    max-width: 800px;
-    margin-top: 120px;
-}
-        
+            background: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            padding-top: calc(var(--navbar-height, 80px) + 20px);
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin-top: 120px;
+        }
+
         .glaggle-card {
             background: var(--card-bg); border-radius: 20px; padding: 25px; margin-bottom: 20px;
             border: 1px solid var(--card-border); transition: 0.3s;
@@ -41,7 +41,7 @@ padding: 20px;
         .special-card { border: 2px solid transparent; background: linear-gradient(var(--card-bg), var(--card-bg)) padding-box, var(--accent-gradient) border-box; }
 
         input, select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 12px; border: 1px solid var(--card-border); background: var(--bg-color); color: var(--text-color); box-sizing: border-box; }
-        
+
         .control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
         @media (min-width: 600px) { .control-grid { grid-template-columns: 2fr 2fr 1fr 1fr; } }
 
@@ -65,13 +65,12 @@ padding: 20px;
         }
 
         h1 {
-    color: var(--accent);
-}
-        
+            color: var(--accent);
+        }
     </style>
 </head>
 <body>
- 
+
 <div id="overlay" class="overlay" onclick="toggleMenu()"></div>
 
 <div class="container">
@@ -115,7 +114,218 @@ padding: 20px;
 </div>
 
 <script>
+    const WORKER_URL = 'shiny-credit-811f.rhpjmf7t2s.workers.dev;
+    const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 
+    let quizData = {
+        topic: '',
+        difficulty: 'mittel',
+        questions: []
+    };
+
+    function setLoading(isLoading) {
+        document.getElementById('loader').style.display = isLoading ? 'block' : 'none';
+    }
+
+    async function callWorkerAI(messages, { model = DEFAULT_MODEL, maxTokens = 4000 } = {}) {
+        const response = await fetch(WORKER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                model,
+                messages,
+                stream: false,
+                max_tokens: maxTokens
+            })
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(data.error || `HTTP ${response.status}`);
+        }
+
+        // Workers AI gibt je nach Modell response oder choices[0].message.content zurück
+        return (
+            data.response ??
+            data.result?.response ??
+            data.choices?.[0]?.message?.content ??
+            ''
+        );
+    }
+
+    function extractJsonArray(rawText) {
+        const cleaned = String(rawText)
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/\s*```$/i, '')
+            .trim();
+
+        const start = cleaned.indexOf('[');
+        const end = cleaned.lastIndexOf(']');
+        if (start === -1 || end === -1) {
+            throw new Error('Antwort enthielt kein gültiges JSON-Array.');
+        }
+        return JSON.parse(cleaned.slice(start, end + 1));
+    }
+
+    async function generateQuestions(append = false) {
+        const topic = document.getElementById('quiz-topic').value.trim();
+        const count = Number(document.getElementById('q-count').value) || 5;
+        const difficulty = document.getElementById('difficulty').value;
+
+        if (!topic) {
+            alert('Bitte gib zuerst ein Thema ein.');
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const existingQuestions = append ? quizData.questions.map(q => q.question) : [];
+            const prompt = [
+                `Erstelle ${count} Multiple-Choice-Fragen auf Deutsch zum Thema "${topic}" mit Schwierigkeitsgrad "${difficulty}".`,
+                existingQuestions.length
+                    ? `Vermeide diese bereits vorhandenen Fragen: ${JSON.stringify(existingQuestions)}`
+                    : '',
+                'Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown oder Zusatztext.',
+                'Format pro Element: {"question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"..."}'
+            ].filter(Boolean).join('\n');
+
+            const raw = await callWorkerAI([
+                { role: 'system', content: 'Du bist ein Quiz-Generator und gibst ausschließlich valides JSON aus.' },
+                { role: 'user', content: prompt }
+            ]);
+
+            const parsed = extractJsonArray(raw);
+            if (!Array.isArray(parsed) || parsed.length === 0) {
+                throw new Error('Keine Fragen erhalten.');
+            }
+
+            quizData.topic = topic;
+            quizData.difficulty = difficulty;
+            quizData.questions = append ? quizData.questions.concat(parsed) : parsed;
+
+            renderQuiz();
+            document.getElementById('action-area').style.display = 'block';
+            document.getElementById('eval-markdown').style.display = 'none';
+        } catch (err) {
+            console.error(err);
+            alert('Fehler beim Generieren: ' + err.message);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    function renderQuiz() {
+        const display = document.getElementById('quiz-display');
+        display.innerHTML = '';
+
+        quizData.questions.forEach((q, qIdx) => {
+            const card = document.createElement('div');
+            card.className = 'glaggle-card';
+
+            const title = document.createElement('h3');
+            title.textContent = `${qIdx + 1}. ${q.question}`;
+            card.appendChild(title);
+
+            (q.options || []).forEach((opt, oIdx) => {
+                const label = document.createElement('label');
+                label.className = 'option-label';
+
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = `q-${qIdx}`;
+                input.value = String(oIdx);
+                input.style.width = 'auto';
+                input.style.marginRight = '10px';
+
+                label.appendChild(input);
+                label.appendChild(document.createTextNode(opt));
+                card.appendChild(label);
+            });
+
+            display.appendChild(card);
+        });
+    }
+
+    async function evaluateQuiz() {
+        if (!quizData.questions.length) return;
+
+        setLoading(true);
+        try {
+            let correctCount = 0;
+            const summary = quizData.questions.map((q, idx) => {
+                const selected = document.querySelector(`input[name="q-${idx}"]:checked`);
+                const chosenIndex = selected ? Number(selected.value) : null;
+                const isCorrect = chosenIndex === q.correctIndex;
+                if (isCorrect) correctCount++;
+
+                return {
+                    frage: q.question,
+                    deineAntwort: chosenIndex !== null ? q.options[chosenIndex] : 'Keine Antwort',
+                    richtigeAntwort: q.options[q.correctIndex],
+                    korrekt: isCorrect,
+                    erklaerung: q.explanation || ''
+                };
+            });
+
+            const feedbackText = await callWorkerAI([
+                { role: 'system', content: 'Du bist ein hilfreicher Tutor und gibst motivierendes, klares Feedback auf Deutsch in Markdown.' },
+                {
+                    role: 'user',
+                    content: `Wertete dieses Quiz aus (${correctCount}/${quizData.questions.length} richtig) zum Thema "${quizData.topic}":\n${JSON.stringify(summary)}`
+                }
+            ], { maxTokens: 2500 });
+
+            const evalBox = document.getElementById('eval-markdown');
+            evalBox.innerHTML = marked.parse(feedbackText);
+            evalBox.style.display = 'block';
+        } catch (err) {
+            console.error(err);
+            alert('Fehler bei der Auswertung: ' + err.message);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    function saveQuiz() {
+        const rawName = document.getElementById('quiz-filename').value.trim() || quizData.topic || 'glaggle-quiz';
+        const safeName = rawName.replace(/[^a-zA-Z0-9-_äöüÄÖÜß]/g, '_');
+        const blob = new Blob([JSON.stringify(quizData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeName}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function loadQuizFile(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const parsed = JSON.parse(String(reader.result));
+                if (!Array.isArray(parsed.questions)) {
+                    throw new Error('Ungültiges Quiz-Format.');
+                }
+                quizData = {
+                    topic: parsed.topic || '',
+                    difficulty: parsed.difficulty || 'mittel',
+                    questions: parsed.questions
+                };
+                document.getElementById('quiz-topic').value = quizData.topic;
+                document.getElementById('difficulty').value = quizData.difficulty;
+                renderQuiz();
+                document.getElementById('action-area').style.display = 'block';
+                document.getElementById('eval-markdown').style.display = 'none';
+            } catch (err) {
+                alert('JSON konnte nicht geladen werden: ' + err.message);
+            }
+        };
+        reader.readAsText(file);
+    }
 </script>
 
 </body>
