@@ -272,7 +272,6 @@
 
         <button class="action-btn" id="save-settings">Speichern</button>
         <button class="action-btn reset-btn" id="reset-chat">Chat zurücksetzen</button>
-        <button class="action-btn reset-btn" id="reset-everything">Konto Löschen</button>
     </div>
 </div>
 
@@ -439,12 +438,6 @@ try {
 document.getElementById("send-btn").onclick = antwortSenden;
 userInput.onkeypress = (e) => { if(e.key === "Enter") antwortSenden(); };
 
-document.getElementById("reset-everything").onclick = () => {
-    if (confirm("Konto wirklich löschen?")) {
-        localStorage.clear();
-        location.reload();
-    }
-};
 </script>
 </body>
 </html>
