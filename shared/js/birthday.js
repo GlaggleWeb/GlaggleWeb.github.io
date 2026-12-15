@@ -5,7 +5,7 @@
     const SUPABASE_URL = 'https://khainlzhocznvhysnabu.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_XG2m5idpwwRRCQQa-ESkIw_6Sq_mC22';
 
-    const overlay = document.getElementById('glaggle-bday-overlay');
+
     const flickerBtn = document.getElementById('glaggle-bday-flicker');
     const countEl = document.getElementById('glaggle-bday-count');
 
