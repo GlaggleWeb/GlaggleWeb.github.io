@@ -155,7 +155,16 @@ const pending = {};
 
         // 2. HTML einfügen (nacheinander) + CSS parallel, danach JS nacheinander
         const cssDone = Promise.all((f.css || []).map(loadCSS));
-        for (const h of (f.html || [])) await loadHTML(h);
+        for (const h of (f.html || [])) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        try { await loadHTML(h); break; }
+        catch (err) {
+            if (attempt === 3) throw err;
+            console.warn(`[Glaggle] HTML-Load Versuch ${attempt} fehlgeschlagen, retry:`, h[0]);
+            await new Promise(r => setTimeout(r, 400 * attempt));
+        }
+    }
+}
         await cssDone;
         for (const file of (f.js || [])) await loadJS(file);
 
