@@ -49,14 +49,28 @@
         .btn { background: var(--accent); color: white; border: none; padding: 12px 20px; border-radius: 50px; font-weight: bold; cursor: pointer; transition: 0.3s; }
         .btn:hover { transform: scale(1.05); opacity: 0.9; }
 
-        .option-label { display: block; padding: 12px; margin: 8px 0; background: rgba(112, 196, 247, 0.1); border-radius: 12px; cursor: pointer; }
-        .slider-box { background: rgba(0,0,0,0.03); padding: 15px; border-radius: 15px; margin-top: 10px; }
-        .slider-input-sync { width: 80px; text-align: center; font-weight: bold; border-color: var(--accent); margin-left: 10px; display: inline-block; }
+        .q-badge {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(112, 196, 247, 0.18);
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .option-label { display: flex; align-items: center; gap: 10px; padding: 12px; margin: 8px 0; background: rgba(112, 196, 247, 0.1); border-radius: 12px; cursor: pointer; transition: 0.2s; }
+        .option-label:hover { background: rgba(112, 196, 247, 0.2); }
+        .option-label input { width: auto; margin: 0; }
+
+        .slider-box { background: rgba(112, 196, 247, 0.08); padding: 15px; border-radius: 15px; margin-top: 10px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .slider-box input[type="range"] { flex: 1; min-width: 180px; margin: 0; padding: 0; }
+        .slider-input-sync { width: 100px; text-align: center; font-weight: bold; border-color: var(--accent); margin: 0; display: inline-block; }
 
         .loader { display: none; width: 30px; height: 30px; border: 4px solid #f3f3f3; border-top: 4px solid var(--accent); border-radius: 50%; animation: spin 1s linear infinite; margin: 10px auto; }
         @keyframes spin { 100% { transform: rotate(360deg); } }
 
-        /* PDF / Druck-Optimierung */
         @media print {
             .btn-row, .loader, .special-card, #action-area { display: none !important; }
             body { background: white; color: black; }
@@ -64,9 +78,7 @@
             .option-label { border: 1px solid #eee; }
         }
 
-        h1 {
-            color: var(--accent);
-        }
+        h1 { color: var(--accent); }
     </style>
 </head>
 <body>
@@ -117,6 +129,13 @@
     const WORKER_URL = 'https://shiny-credit-811f.rhpjmf7t2s.workers.dev';
     const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 
+    const TYPE_LABELS = {
+        mc: 'Single Choice',
+        multi: 'Mehrfachauswahl (mehrere richtig)',
+        slider: 'Schätzfrage (Zahlenwert)',
+        text: 'Freitext / Kurzantwort'
+    };
+
     let quizData = {
         topic: '',
         difficulty: 'mittel',
@@ -127,7 +146,7 @@
         document.getElementById('loader').style.display = isLoading ? 'block' : 'none';
     }
 
-    async function callWorkerAI(messages, { model = DEFAULT_MODEL, maxTokens = 4000 } = {}) {
+    async function callWorkerAI(messages, { model = DEFAULT_MODEL, maxTokens = 5000 } = {}) {
         const response = await fetch(WORKER_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -144,7 +163,6 @@
             throw new Error(data.error || `HTTP ${response.status}`);
         }
 
-        // Workers AI gibt je nach Modell response oder choices[0].message.content zurück
         return (
             data.response ??
             data.result?.response ??
@@ -182,16 +200,20 @@
         try {
             const existingQuestions = append ? quizData.questions.map(q => q.question) : [];
             const prompt = [
-                `Erstelle ${count} Multiple-Choice-Fragen auf Deutsch zum Thema "${topic}" mit Schwierigkeitsgrad "${difficulty}".`,
+                `Erstelle ${count} abwechslungsreiche Quizfragen auf Deutsch zum Thema "${topic}" (Schwierigkeitsgrad: "${difficulty}").`,
+                'Mische dabei verschiedene Fragetypen aus diesen 4 Typen:',
+                '1. "mc" (Single Choice, genau 1 richtige Antwort): {"type":"mc","question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"..."}',
+                '2. "multi" (Mehrfachauswahl, 2 bis 3 richtige Antworten): {"type":"multi","question":"...","options":["A","B","C","D"],"correctIndices":[0,2],"explanation":"..."}',
+                '3. "slider" (Schätzfrage mit Zahl): {"type":"slider","question":"...","min":0,"max":100,"step":1,"unit":"Jahre","correctValue":42,"tolerance":5,"explanation":"..."}',
+                '4. "text" (Freitext / Kurzantwort, 1-3 Wörter als Musterlösung): {"type":"text","question":"...","sampleAnswer":"...","explanation":"..."}',
                 existingQuestions.length
                     ? `Vermeide diese bereits vorhandenen Fragen: ${JSON.stringify(existingQuestions)}`
                     : '',
-                'Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown oder Zusatztext.',
-                'Format pro Element: {"question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"..."}'
+                'Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown oder Zusatztext.'
             ].filter(Boolean).join('\n');
 
             const raw = await callWorkerAI([
-                { role: 'system', content: 'Du bist ein Quiz-Generator und gibst ausschließlich valides JSON aus.' },
+                { role: 'system', content: 'Du bist ein kreativer Quiz-Generator und gibst ausschließlich valides JSON aus.' },
                 { role: 'user', content: prompt }
             ]);
 
@@ -200,9 +222,15 @@
                 throw new Error('Keine Fragen erhalten.');
             }
 
+            // Fallback falls ein älteres oder unvollständiges Objekt ohne type kommt
+            const normalized = parsed.map(q => ({
+                type: q.type || (Array.isArray(q.correctIndices) ? 'multi' : 'mc'),
+                ...q
+            }));
+
             quizData.topic = topic;
             quizData.difficulty = difficulty;
-            quizData.questions = append ? quizData.questions.concat(parsed) : parsed;
+            quizData.questions = append ? quizData.questions.concat(normalized) : normalized;
 
             renderQuiz();
             document.getElementById('action-area').style.display = 'block';
@@ -223,25 +251,93 @@
             const card = document.createElement('div');
             card.className = 'glaggle-card';
 
+            const badge = document.createElement('span');
+            badge.className = 'q-badge';
+            badge.textContent = TYPE_LABELS[q.type] || 'Frage';
+            card.appendChild(badge);
+
             const title = document.createElement('h3');
+            title.style.marginTop = '4px';
             title.textContent = `${qIdx + 1}. ${q.question}`;
             card.appendChild(title);
 
-            (q.options || []).forEach((opt, oIdx) => {
-                const label = document.createElement('label');
-                label.className = 'option-label';
+            if (q.type === 'mc') {
+                (q.options || []).forEach((opt, oIdx) => {
+                    const label = document.createElement('label');
+                    label.className = 'option-label';
 
+                    const input = document.createElement('input');
+                    input.type = 'radio';
+                    input.name = `q-${qIdx}`;
+                    input.value = String(oIdx);
+
+                    label.appendChild(input);
+                    label.appendChild(document.createTextNode(opt));
+                    card.appendChild(label);
+                });
+
+            } else if (q.type === 'multi') {
+                (q.options || []).forEach((opt, oIdx) => {
+                    const label = document.createElement('label');
+                    label.className = 'option-label';
+
+                    const input = document.createElement('input');
+                    input.type = 'checkbox';
+                    input.name = `q-${qIdx}`;
+                    input.value = String(oIdx);
+
+                    label.appendChild(input);
+                    label.appendChild(document.createTextNode(opt));
+                    card.appendChild(label);
+                });
+
+            } else if (q.type === 'slider') {
+                const min = Number(q.min ?? 0);
+                const max = Number(q.max ?? 100);
+                const step = Number(q.step ?? 1);
+                const startVal = Math.round((min + max) / 2);
+
+                const box = document.createElement('div');
+                box.className = 'slider-box';
+
+                const range = document.createElement('input');
+                range.type = 'range';
+                range.min = String(min);
+                range.max = String(max);
+                range.step = String(step);
+                range.value = String(startVal);
+                range.id = `q-range-${qIdx}`;
+
+                const numInput = document.createElement('input');
+                numInput.type = 'number';
+                numInput.min = String(min);
+                numInput.max = String(max);
+                numInput.step = String(step);
+                numInput.value = String(startVal);
+                numInput.className = 'slider-input-sync';
+                numInput.id = `q-num-${qIdx}`;
+
+                range.oninput = () => { numInput.value = range.value; };
+                numInput.oninput = () => { range.value = numInput.value; };
+
+                box.appendChild(range);
+                box.appendChild(numInput);
+
+                if (q.unit) {
+                    const unitSpan = document.createElement('span');
+                    unitSpan.style.fontWeight = 'bold';
+                    unitSpan.textContent = q.unit;
+                    box.appendChild(unitSpan);
+                }
+                card.appendChild(box);
+
+            } else if (q.type === 'text') {
                 const input = document.createElement('input');
-                input.type = 'radio';
-                input.name = `q-${qIdx}`;
-                input.value = String(oIdx);
-                input.style.width = 'auto';
-                input.style.marginRight = '10px';
-
-                label.appendChild(input);
-                label.appendChild(document.createTextNode(opt));
-                card.appendChild(label);
-            });
+                input.type = 'text';
+                input.id = `q-text-${qIdx}`;
+                input.placeholder = 'Deine Antwort eingeben...';
+                card.appendChild(input);
+            }
 
             display.appendChild(card);
         });
@@ -252,33 +348,80 @@
 
         setLoading(true);
         try {
-            let correctCount = 0;
             const summary = quizData.questions.map((q, idx) => {
-                const selected = document.querySelector(`input[name="q-${idx}"]:checked`);
-                const chosenIndex = selected ? Number(selected.value) : null;
-                const isCorrect = chosenIndex === q.correctIndex;
-                if (isCorrect) correctCount++;
+                if (q.type === 'mc') {
+                    const selected = document.querySelector(`input[name="q-${idx}"]:checked`);
+                    const chosenIndex = selected ? Number(selected.value) : null;
+                    return {
+                        typ: 'Single Choice',
+                        frage: q.question,
+                        nutzerAntwort: chosenIndex !== null ? q.options[chosenIndex] : 'Keine Antwort',
+                        musterloesung: q.options[q.correctIndex],
+                        vorgeprueftKorrekt: chosenIndex === q.correctIndex,
+                        erklaerung: q.explanation || ''
+                    };
+                }
 
+                if (q.type === 'multi') {
+                    const checked = Array.from(document.querySelectorAll(`input[name="q-${idx}"]:checked`))
+                        .map(el => Number(el.value))
+                        .sort((a, b) => a - b);
+                    const expected = [...(q.correctIndices || [])].sort((a, b) => a - b);
+                    const exactMatch = checked.length === expected.length && checked.every((v, i) => v === expected[i]);
+
+                    return {
+                        typ: 'Mehrfachauswahl',
+                        frage: q.question,
+                        nutzerAntwort: checked.length ? checked.map(i => q.options[i]).join(', ') : 'Keine Auswahl',
+                        musterloesung: expected.map(i => q.options[i]).join(', '),
+                        vorgeprueftKorrekt: exactMatch,
+                        erklaerung: q.explanation || ''
+                    };
+                }
+
+                if (q.type === 'slider') {
+                    const val = Number(document.getElementById(`q-num-${idx}`)?.value);
+                    const target = Number(q.correctValue);
+                    const tol = Number(q.tolerance ?? 0);
+                    const withinTolerance = !Number.isNaN(val) && Math.abs(val - target) <= tol;
+
+                    return {
+                        typ: 'Schätzfrage',
+                        frage: q.question,
+                        nutzerAntwort: `${val} ${q.unit || ''}`.trim(),
+                        musterloesung: `${target} ${q.unit || ''} (Toleranz ±${tol})`.trim(),
+                        vorgeprueftKorrekt: withinTolerance,
+                        erklaerung: q.explanation || ''
+                    };
+                }
+
+                // text
+                const userText = (document.getElementById(`q-text-${idx}`)?.value || '').trim();
                 return {
+                    typ: 'Freitext',
                     frage: q.question,
-                    deineAntwort: chosenIndex !== null ? q.options[chosenIndex] : 'Keine Antwort',
-                    richtigeAntwort: q.options[q.correctIndex],
-                    korrekt: isCorrect,
+                    nutzerAntwort: userText || 'Keine Antwort',
+                    musterloesung: q.sampleAnswer || '',
+                    vorgeprueftKorrekt: 'Bitte inhaltlich bewerten (Synonyme und Rechtschreibfehler gelten lassen)',
                     erklaerung: q.explanation || ''
                 };
             });
 
             const feedbackText = await callWorkerAI([
-                { role: 'system', content: 'Du bist ein hilfreicher Tutor und gibst motivierendes, klares Feedback auf Deutsch in Markdown.' },
+                {
+                    role: 'system',
+                    content: 'Du bist ein fairer, motivierender Quiz-Tutor. Bewerte jede Frage einzeln (inkl. inhaltlicher Bewertung von Freitext-Antworten), vergib eine Gesamtpunktzahl und erkläre kurz die Lösungen in sauberem Markdown.'
+                },
                 {
                     role: 'user',
-                    content: `Wertete dieses Quiz aus (${correctCount}/${quizData.questions.length} richtig) zum Thema "${quizData.topic}":\n${JSON.stringify(summary)}`
+                    content: `Werte dieses Quiz zum Thema "${quizData.topic}" aus:\n${JSON.stringify(summary, null, 2)}`
                 }
-            ], { maxTokens: 2500 });
+            ], { maxTokens: 3000 });
 
             const evalBox = document.getElementById('eval-markdown');
             evalBox.innerHTML = marked.parse(feedbackText);
             evalBox.style.display = 'block';
+            evalBox.scrollIntoView({ behavior: 'smooth' });
         } catch (err) {
             console.error(err);
             alert('Fehler bei der Auswertung: ' + err.message);
@@ -313,7 +456,10 @@
                 quizData = {
                     topic: parsed.topic || '',
                     difficulty: parsed.difficulty || 'mittel',
-                    questions: parsed.questions
+                    questions: parsed.questions.map(q => ({
+                        type: q.type || (Array.isArray(q.correctIndices) ? 'multi' : 'mc'),
+                        ...q
+                    }))
                 };
                 document.getElementById('quiz-topic').value = quizData.topic;
                 document.getElementById('difficulty').value = quizData.difficulty;
