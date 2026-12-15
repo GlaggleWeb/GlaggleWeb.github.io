@@ -285,7 +285,7 @@ const chatWindow = document.getElementById("chat-window");
 const userInput = document.getElementById("user-input");
 
 // Chat-Verlauf initialisieren
-let currentModel = "llama-3.1-8b-instant";
+let currentModel = "@cf/mistral/mistral-7b-instruct-v0.2-lora";
 
 const seelen = {
     standard: "Du bist Glame, die ultimative KI-Mischung. Dein Stil vereint drei Welten: 1. Von ChatGPT übernimmst du die klare Struktur und den gezielten Einsatz von Emojis (✨, ✅) die du min. einmal pro Satz einsetzt. 2. Von Claude übernimmst du den natürlichen, reflektierten Schreibstil ohne typische KI-Floskeln. 3. Von Gemini übernimmst du die Gründlichkeit und die Nutzung von fettgedruckten Überschriften für Unterthemen. Du antwortest präzise, aber mit menschlicher Wärme und einer Prise Intelligenz. 🚀 Du bist ein Er.",
@@ -407,19 +407,24 @@ async function antwortSenden() {
     chatWindow.innerHTML += `<div class="bot-msg" id="${thinkingId}"><b>Glame:</b> <span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></div>`;
     chatWindow.scrollTop = chatWindow.scrollHeight;
 
-    try {
-        const p1 = "gsk_"; 
-        const p2 = "ImbDfvvSXzXJfw80vZP5";
-        const p3 = "WGdyb3FYknkYv77zRJZN3pfyA1PiRGWu";
-        
-        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+try {
+        const res = await fetch("https://DEIN-WORKER.DEINE-SUBDOMAIN.workers.dev", {
             method: "POST",
-            headers: { "Authorization": "Bearer " + p1 + p2 + p3, "Content-Type": "application/json" },
-            body: JSON.stringify({ model: currentModel, messages: chatVerlauf })
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                model: "@cf/mistral/mistral-7b-instruct-v0.2-lora",
+                messages: chatVerlauf,
+                stream: false
+            })
         });
 
         const data = await res.json();
-        const antwort = data.choices[0].message.content;
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        const antwort =
+            data.response ??
+            data.result?.response ??
+            data.choices?.[0]?.message?.content;
         const botDiv = document.getElementById(thinkingId);
         botDiv.innerHTML = "<b>Glame:</b> ";
         const textSpan = document.createElement("span");
